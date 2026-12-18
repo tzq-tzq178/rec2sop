@@ -1,0 +1,94 @@
+{
+  "steps": [
+    {
+      "title": "点击‘开启消息通知’复选框",
+      "detail": "点击‘开启消息通知’左侧的复选框，使其变为已勾选状态。",
+      "frame_index": 3,
+      "click": {
+        "x": 0.281,
+        "y": 0.139
+      },
+      "timestamp": 2.0
+    },
+    {
+      "title": "选择‘深色’界面主题",
+      "detail": "点击‘深色’单选按钮（位于‘浅色’右侧），切换界面主题为深色。",
+      "frame_index": 5,
+      "click": {
+        "x": 0.456,
+        "y": 0.208
+      },
+      "timestamp": 5.0
+    },
+    {
+      "title": "调整字体大小至18",
+      "detail": "拖动‘字体大小’滑块右侧滑块柄向右移动，使数值从14变为18。",
+      "frame_index": 5,
+      "click": {
+        "x": 0.392,
+        "y": 0.354
+      },
+      "timestamp": 5.0
+    },
+    {
+      "title": "保存设置",
+      "detail": "点击‘保存设置’按钮，系统显示绿色提示文字：‘设置已保存：通知开启，深色主题，字体18号’。",
+      "frame_index": 6,
+      "click": {
+        "x": 0.5,
+        "y": 0.437
+      },
+      "timestamp": 7.0
+    }
+  ],
+  "frames": 6,
+  "frame_timestamps": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    5.0,
+    7.0
+  ],
+  "usage": {
+    "prompt_tokens": 5763,
+    "completion_tokens": 331,
+    "total_tokens": 6094,
+    "completion_tokens_details": {
+      "text_tokens": 331
+    },
+    "prompt_tokens_details": {
+      "image_tokens": 5292,
+      "text_tokens": 471,
+      "cached_tokens": 0
+    }
+  },
+  "transcript": [],
+  "transcript_source": null,
+  "quality": {
+    "score": 98,
+    "grade": "A",
+    "metrics": {
+      "steps": 4,
+      "frames": 6,
+      "frame_coverage": 0.5,
+      "click_markers": 4,
+      "click_ratio": 1.0,
+      "empty_detail": 0,
+      "vague_steps": 0,
+      "duplicate_titles": 0,
+      "out_of_order": 0,
+      "max_time_gap_s": 3.0,
+      "transcript_cues": 0
+    },
+    "issues": [
+      {
+        "severity": "info",
+        "code": "frame_coverage",
+        "step": null,
+        "message": "3/6 keyframes referenced (merged scrolling/typing is normal)"
+      }
+    ],
+    "disclaimer": "structural self-check only; it cannot verify that steps match the recording"
+  }
+}

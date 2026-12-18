@@ -1,0 +1,31 @@
+{
+  "source": "scripted real-app capture (Tk desktop app under Xvfb, x11grab)",
+  "anchor_source": "frame audit 2026-12-18: 1 fps contact sheet of the recording; timestamp_s = when the step result first becomes visible (approx. +/-1 s; steps without a distinct visible result interpolated between neighbours). Future recordings stamp exact times via tools/record_corpus.py.",
+  "steps": [
+    {
+      "title": "输入新任务提交季度预算",
+      "detail": "在新任务输入框中填写提交季度预算",
+      "timestamp_s": 3.5
+    },
+    {
+      "title": "点击添加任务",
+      "detail": "点击添加任务按钮，新任务出现在列表中",
+      "timestamp_s": 4.5
+    },
+    {
+      "title": "选中预订机票任务",
+      "detail": "点击列表中的预订机票任务将其选中",
+      "timestamp_s": 5.5
+    },
+    {
+      "title": "点击删除选中任务",
+      "detail": "点击删除选中任务按钮，弹出确认删除对话框",
+      "timestamp_s": 8.5
+    },
+    {
+      "title": "在对话框中确认删除",
+      "detail": "点击确认删除按钮，预订机票从列表中消失",
+      "timestamp_s": 10.5
+    }
+  ]
+}

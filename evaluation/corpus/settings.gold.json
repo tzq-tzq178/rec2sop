@@ -1,0 +1,26 @@
+{
+  "source": "scripted real-app capture (Tk desktop app under Xvfb, x11grab)",
+  "anchor_source": "frame audit 2026-12-18: 1 fps contact sheet of the recording; timestamp_s = when the step result first becomes visible (approx. +/-1 s; steps without a distinct visible result interpolated between neighbours). Future recordings stamp exact times via tools/record_corpus.py.",
+  "steps": [
+    {
+      "title": "开启消息通知",
+      "detail": "勾选开启消息通知复选框",
+      "timestamp_s": 2.5
+    },
+    {
+      "title": "切换界面主题为深色",
+      "detail": "点击深色主题单选按钮",
+      "timestamp_s": 4.0
+    },
+    {
+      "title": "将字体大小调到18号",
+      "detail": "拖动字体大小滑杆到 18",
+      "timestamp_s": 5.5
+    },
+    {
+      "title": "点击保存设置并确认",
+      "detail": "点击保存设置按钮，页面显示设置已保存",
+      "timestamp_s": 6.5
+    }
+  ]
+}

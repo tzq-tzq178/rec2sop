@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>rec2sop</title>
+<style>
+body{font-family:system-ui,sans-serif;width:320px;margin:14px;color:#1a1a1a}
+h1{font-size:17px;margin:0 0 4px} p{color:#667;font-size:13px;margin:0 0 12px}
+label{display:block;font-size:13px;margin:10px 0 4px}
+input,select{width:100%;box-sizing:border-box;padding:7px;border:1px solid #ddd;border-radius:7px}
+button{width:100%;padding:9px;margin-top:12px;border:0;border-radius:8px;
+background:#2563eb;color:#fff;font:inherit;cursor:pointer}
+button:disabled{opacity:.5} #status{font-size:13px;margin-top:10px;white-space:pre-wrap}
+.err{color:#dc2626}
+</style></head><body>
+<h1>rec2sop</h1>
+<p>把录屏发给本机 rec2sop 服务，生成 SOP 并下载 Markdown。
+先在本机运行 <code>rec2sop serve --cors-origin '*'</code>（设了 token 就填下面）。</p>
+<label>服务器 <input id="server" value="http://127.0.0.1:8765"></label>
+<label>API token（可选）<input id="token" type="password"></label>
+<label>录屏文件 <input id="file" type="file" accept="video/*,.mkv"></label>
+<label>语言 <select id="lang">
+<option value="zh">中文</option><option value="en">English</option>
+<option value="ja">日本語</option><option value="ko">한국어</option>
+<option value="es">Español</option></select></label>
+<label><input type="checkbox" id="mock" style="width:auto"> Mock 零 key 演示</label>
+<button id="go">生成 SOP</button>
+<div id="status"></div>
+<script src="popup.js"></script>
+</body></html>

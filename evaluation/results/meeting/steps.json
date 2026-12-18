@@ -1,0 +1,117 @@
+{
+  "steps": [
+    {
+      "title": "点击会议主题输入框",
+      "detail": "点击‘会议主题’右侧的空白输入框，准备输入内容。",
+      "frame_index": 2,
+      "click": {
+        "x": 0.5,
+        "y": 0.14
+      },
+      "timestamp": 1.0
+    },
+    {
+      "title": "输入会议主题",
+      "detail": "在会议主题输入框中输入文字：季度复盘会",
+      "frame_index": 3,
+      "click": {
+        "x": 0.5,
+        "y": 0.14
+      },
+      "timestamp": 2.0
+    },
+    {
+      "title": "点击会议日期输入框",
+      "detail": "点击‘会议日期’右侧的空白输入框，准备输入日期。",
+      "frame_index": 3,
+      "click": {
+        "x": 0.5,
+        "y": 0.21
+      },
+      "timestamp": 2.0
+    },
+    {
+      "title": "输入会议日期",
+      "detail": "在会议日期输入框中输入：2026-12-22",
+      "frame_index": 4,
+      "click": {
+        "x": 0.5,
+        "y": 0.21
+      },
+      "timestamp": 4.0
+    },
+    {
+      "title": "选择3号会议室",
+      "detail": "点击‘3号会议室’单选按钮（当前已选中）",
+      "frame_index": 4,
+      "click": {
+        "x": 0.6,
+        "y": 0.28
+      },
+      "timestamp": 4.0
+    },
+    {
+      "title": "调整参会人数为8",
+      "detail": "在‘参会人数’输入框中将数值从1改为8（通过点击向上箭头或直接输入）",
+      "frame_index": 5,
+      "click": {
+        "x": 0.41,
+        "y": 0.35
+      },
+      "timestamp": 6.0
+    },
+    {
+      "title": "点击确认预订按钮",
+      "detail": "点击页面中部的‘确认预订’按钮",
+      "frame_index": 6,
+      "click": {
+        "x": 0.5,
+        "y": 0.44
+      },
+      "timestamp": 11.0
+    }
+  ],
+  "frames": 6,
+  "frame_timestamps": [
+    0.0,
+    1.0,
+    2.0,
+    4.0,
+    6.0,
+    11.0
+  ],
+  "usage": {
+    "prompt_tokens": 5764,
+    "completion_tokens": 484,
+    "total_tokens": 6248,
+    "completion_tokens_details": {
+      "text_tokens": 484
+    },
+    "prompt_tokens_details": {
+      "image_tokens": 5292,
+      "text_tokens": 472,
+      "cached_tokens": 2048
+    }
+  },
+  "transcript": [],
+  "transcript_source": null,
+  "quality": {
+    "score": 100,
+    "grade": "A",
+    "metrics": {
+      "steps": 7,
+      "frames": 6,
+      "frame_coverage": 0.833,
+      "click_markers": 7,
+      "click_ratio": 1.0,
+      "empty_detail": 0,
+      "vague_steps": 0,
+      "duplicate_titles": 0,
+      "out_of_order": 0,
+      "max_time_gap_s": 5.0,
+      "transcript_cues": 0
+    },
+    "issues": [],
+    "disclaimer": "structural self-check only; it cannot verify that steps match the recording"
+  }
+}

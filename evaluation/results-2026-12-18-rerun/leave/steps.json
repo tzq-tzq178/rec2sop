@@ -1,0 +1,252 @@
+{
+  "steps": [
+    {
+      "title": "点击请假类型下拉框",
+      "detail": "点击‘请假类型’右侧的下拉框（当前显示‘事假’）以展开选项列表。",
+      "frame_index": 2,
+      "click": {
+        "x": 0.405,
+        "y": 0.143
+      },
+      "timestamp": 3.0,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 2,
+        "frame_id": "frame_0002",
+        "timestamp_s": 3.0,
+        "frame_source": "sample"
+      }
+    },
+    {
+      "title": "选择请假类型为‘年假’",
+      "detail": "在展开的下拉菜单中点击‘年假’选项。",
+      "frame_index": 3,
+      "click": {
+        "x": 0.395,
+        "y": 0.245
+      },
+      "timestamp": 5.0,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 3,
+        "frame_id": "frame_0003",
+        "timestamp_s": 5.0,
+        "frame_source": "sample"
+      }
+    },
+    {
+      "title": "输入开始日期",
+      "detail": "在‘开始日期’输入框中输入‘2026-12-28’。",
+      "frame_index": 4,
+      "click": {
+        "x": 0.495,
+        "y": 0.222
+      },
+      "timestamp": 8.0,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 4,
+        "frame_id": "frame_0004",
+        "timestamp_s": 8.0,
+        "frame_source": "sample"
+      }
+    },
+    {
+      "title": "输入结束日期",
+      "detail": "在‘结束日期’输入框中输入‘2026-12-30’。",
+      "frame_index": 5,
+      "click": {
+        "x": 0.495,
+        "y": 0.292
+      },
+      "timestamp": 10.0,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 5,
+        "frame_id": "frame_0005",
+        "timestamp_s": 10.0,
+        "frame_source": "sample"
+      }
+    },
+    {
+      "title": "点击‘下一步’按钮",
+      "detail": "点击第1步表单底部的‘下一步’按钮，进入第2步。",
+      "frame_index": 6,
+      "click": {
+        "x": 0.495,
+        "y": 0.292
+      },
+      "timestamp": 14.0,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 6,
+        "frame_id": "frame_0006",
+        "timestamp_s": 14.0,
+        "frame_source": "sample"
+      }
+    },
+    {
+      "title": "输入请假事由",
+      "detail": "在‘请假事由’输入框中输入‘回家探亲’。",
+      "frame_index": 7,
+      "click": {
+        "x": 0.495,
+        "y": 0.139
+      },
+      "timestamp": 16.0,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 7,
+        "frame_id": "frame_0007",
+        "timestamp_s": 16.0,
+        "frame_source": "sample"
+      }
+    },
+    {
+      "title": "输入工作交接人",
+      "detail": "在‘工作交接人’输入框中输入‘李娜’。",
+      "frame_index": 8,
+      "click": {
+        "x": 0.495,
+        "y": 0.208
+      },
+      "timestamp": 18.0,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 8,
+        "frame_id": "frame_0008",
+        "timestamp_s": 18.0,
+        "frame_source": "sample"
+      }
+    },
+    {
+      "title": "点击‘提交请假’按钮",
+      "detail": "点击第2步表单底部的‘提交请假’按钮。",
+      "frame_index": 9,
+      "click": {
+        "x": 0.495,
+        "y": 0.292
+      },
+      "timestamp": 19.0,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 9,
+        "frame_id": "frame_0009",
+        "timestamp_s": 19.0,
+        "frame_source": "sample"
+      }
+    },
+    {
+      "title": "提交成功并显示结果",
+      "detail": "提交后页面显示绿色成功提示：‘请假提交成功：年假 2026-12-28至2026-12-30，交接人李娜，单号 QJ-2026-0093’。",
+      "frame_index": 10,
+      "click": null,
+      "timestamp": 20.0,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 10,
+        "frame_id": "frame_0010",
+        "timestamp_s": 20.0,
+        "frame_source": "sample"
+      }
+    }
+  ],
+  "frames": 10,
+  "lang": "zh",
+  "title": null,
+  "source": "leave.mp4",
+  "frame_timestamps": [
+    0.0,
+    3.0,
+    5.0,
+    8.0,
+    10.0,
+    14.0,
+    16.0,
+    18.0,
+    19.0,
+    20.0
+  ],
+  "usage": {
+    "prompt_tokens": 9462,
+    "completion_tokens": 688,
+    "total_tokens": 10150,
+    "completion_tokens_details": {
+      "text_tokens": 688
+    },
+    "prompt_tokens_details": {
+      "image_tokens": 8820,
+      "text_tokens": 642,
+      "cached_tokens": 0
+    }
+  },
+  "model_calls": 1,
+  "transcript": [],
+  "transcript_source": null,
+  "quality": {
+    "score": 100,
+    "grade": "A",
+    "metrics": {
+      "steps": 9,
+      "frames": 10,
+      "frame_coverage": 0.9,
+      "click_markers": 8,
+      "click_ratio": 0.889,
+      "evidence_bound": 9,
+      "evidence_coverage": 1.0,
+      "empty_detail": 0,
+      "vague_steps": 0,
+      "duplicate_titles": 0,
+      "out_of_order": 0,
+      "max_time_gap_s": 4.0,
+      "transcript_cues": 0,
+      "sensitive_findings": []
+    },
+    "issues": [],
+    "error_categories": {
+      "omission": {
+        "label": "漏步",
+        "count": 0,
+        "codes": []
+      },
+      "object_action": {
+        "label": "对象/动作含糊",
+        "count": 0,
+        "codes": []
+      },
+      "unsupported": {
+        "label": "无证据",
+        "count": 0,
+        "codes": []
+      },
+      "screenshot": {
+        "label": "截图错配",
+        "count": 0,
+        "codes": []
+      },
+      "sensitive": {
+        "label": "敏感漏遮",
+        "count": 0,
+        "codes": []
+      }
+    },
+    "disclaimer": "structural self-check only; it cannot verify that steps match the recording"
+  },
+  "preflight": {
+    "has_audio": false,
+    "width": 1280,
+    "height": 720,
+    "fps": 15.0,
+    "duration_s": 22.13
+  },
+  "pre_redaction": {
+    "boxes": [],
+    "frames_masked": 0
+  },
+  "text_redaction": {
+    "enabled": true,
+    "findings": [],
+    "total": 0
+  },
+  "sensitive_findings": []
+}

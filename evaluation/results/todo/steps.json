@@ -1,0 +1,90 @@
+{
+  "steps": [
+    {
+      "title": "在输入框中输入新任务名称",
+      "detail": "在‘新任务’输入框中输入文字‘提交季度预算’",
+      "frame_index": 3,
+      "click": null,
+      "timestamp": 3.0
+    },
+    {
+      "title": "点击‘添加任务’按钮",
+      "detail": "点击‘添加任务’按钮，将‘提交季度预算’加入任务列表",
+      "frame_index": 4,
+      "click": null,
+      "timestamp": 4.0
+    },
+    {
+      "title": "选择任务列表中的‘预订机票’",
+      "detail": "在任务列表中点击选中‘预订机票’（该行背景变灰）",
+      "frame_index": 5,
+      "click": null,
+      "timestamp": 5.0
+    },
+    {
+      "title": "点击‘删除选中任务’按钮",
+      "detail": "点击‘删除选中任务’按钮，弹出确认删除对话框",
+      "frame_index": 6,
+      "click": null,
+      "timestamp": 9.0
+    },
+    {
+      "title": "确认删除任务",
+      "detail": "在删除确认弹窗中点击‘确认删除’按钮，删除‘预订机票’任务",
+      "frame_index": 7,
+      "click": null,
+      "timestamp": 11.0
+    }
+  ],
+  "frames": 7,
+  "frame_timestamps": [
+    0.0,
+    1.0,
+    3.0,
+    4.0,
+    5.0,
+    9.0,
+    11.0
+  ],
+  "usage": {
+    "prompt_tokens": 6654,
+    "completion_tokens": 356,
+    "total_tokens": 7010,
+    "completion_tokens_details": {
+      "text_tokens": 356
+    },
+    "prompt_tokens_details": {
+      "image_tokens": 6174,
+      "text_tokens": 480,
+      "cached_tokens": 0
+    }
+  },
+  "transcript": [],
+  "transcript_source": null,
+  "quality": {
+    "score": 95,
+    "grade": "A",
+    "metrics": {
+      "steps": 5,
+      "frames": 7,
+      "frame_coverage": 0.714,
+      "click_markers": 0,
+      "click_ratio": 0.0,
+      "empty_detail": 0,
+      "vague_steps": 0,
+      "duplicate_titles": 0,
+      "out_of_order": 0,
+      "max_time_gap_s": 4.0,
+      "transcript_cues": 0
+    },
+    "issues": [
+      {
+        "severity": "info",
+        "code": "few_click_markers",
+        "step": null,
+        "message": "only 0/5 steps have click markers (scroll/wait steps legitimately have none)"
+      }
+    ],
+    "disclaimer": "structural self-check only; it cannot verify that steps match the recording"
+  }
+}

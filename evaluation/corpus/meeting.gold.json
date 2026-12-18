@@ -1,0 +1,31 @@
+{
+  "source": "scripted real-app capture (Tk desktop app under Xvfb, x11grab)",
+  "anchor_source": "frame audit 2026-12-18: 1 fps contact sheet of the recording; timestamp_s = when the step result first becomes visible (approx. +/-1 s; steps without a distinct visible result interpolated between neighbours). Future recordings stamp exact times via tools/record_corpus.py.",
+  "steps": [
+    {
+      "title": "填写会议主题",
+      "detail": "在会议主题输入框中填写季度复盘会",
+      "timestamp_s": 4.0
+    },
+    {
+      "title": "填写会议日期",
+      "detail": "在会议日期输入框中填写 2026-12-22",
+      "timestamp_s": 6.5
+    },
+    {
+      "title": "选择2号会议室",
+      "detail": "点击2号会议室单选按钮",
+      "timestamp_s": 7.5
+    },
+    {
+      "title": "设置参会人数为8人",
+      "detail": "将参会人数设置为 8",
+      "timestamp_s": 9.5
+    },
+    {
+      "title": "点击确认预订并确认成功",
+      "detail": "点击确认预订按钮，页面显示预订成功信息",
+      "timestamp_s": 10.5
+    }
+  ]
+}

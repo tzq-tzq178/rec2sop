@@ -1,0 +1,196 @@
+{
+  "steps": [
+    {
+      "title": "点击申请人输入框并输入姓名",
+      "detail": "点击‘申请人’右侧输入框，输入‘张小明’。",
+      "frame_index": 3,
+      "click": null,
+      "timestamp": 3.0,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 3,
+        "frame_id": "frame_0003",
+        "timestamp_s": 3.0,
+        "frame_source": "sample"
+      }
+    },
+    {
+      "title": "点击报销金额输入框并输入金额",
+      "detail": "点击‘报销金额’右侧输入框，输入‘386.50’。",
+      "frame_index": 4,
+      "click": null,
+      "timestamp": 5.0,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 4,
+        "frame_id": "frame_0004",
+        "timestamp_s": 5.0,
+        "frame_source": "sample"
+      }
+    },
+    {
+      "title": "点击费用类别下拉框并选择‘餐饮’",
+      "detail": "点击‘费用类别’右侧下拉框（当前显示‘交通’），展开后选择‘餐饮’选项。",
+      "frame_index": 5,
+      "click": null,
+      "timestamp": 7.0,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 5,
+        "frame_id": "frame_0005",
+        "timestamp_s": 7.0,
+        "frame_source": "sample"
+      }
+    },
+    {
+      "title": "点击事由说明输入框并输入内容",
+      "detail": "点击‘事由说明’右侧输入框，输入‘客户拜访午餐’。",
+      "frame_index": 6,
+      "click": null,
+      "timestamp": 10.0,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 6,
+        "frame_id": "frame_0006",
+        "timestamp_s": 10.0,
+        "frame_source": "sample"
+      }
+    },
+    {
+      "title": "点击提交申请按钮",
+      "detail": "点击‘提交申请’按钮，提交成功后页面下方显示绿色提示：‘提交成功：张小明 报销 386.50 元（餐饮），单号 BX-2026-0417’。",
+      "frame_index": 8,
+      "click": null,
+      "timestamp": 13.0,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 8,
+        "frame_id": "frame_0008",
+        "timestamp_s": 13.0,
+        "frame_source": "sample"
+      }
+    }
+  ],
+  "frames": 8,
+  "lang": "zh",
+  "title": null,
+  "source": "expense.mp4",
+  "frame_timestamps": [
+    0.0,
+    1.0,
+    3.0,
+    5.0,
+    7.0,
+    10.0,
+    11.0,
+    13.0
+  ],
+  "usage": {
+    "prompt_tokens": 7831,
+    "completion_tokens": 421,
+    "total_tokens": 8252,
+    "completion_tokens_details": {
+      "text_tokens": 421
+    },
+    "prompt_tokens_details": {
+      "image_tokens": 7056,
+      "text_tokens": 775,
+      "cached_tokens": 0
+    }
+  },
+  "model_calls": 1,
+  "transcript": [],
+  "transcript_source": null,
+  "quality": {
+    "score": 90,
+    "grade": "A",
+    "metrics": {
+      "steps": 5,
+      "frames": 8,
+      "frame_coverage": 0.625,
+      "click_markers": 0,
+      "click_ratio": 0.0,
+      "evidence_bound": 5,
+      "evidence_coverage": 1.0,
+      "empty_detail": 0,
+      "vague_steps": 0,
+      "duplicate_titles": 0,
+      "out_of_order": 0,
+      "max_time_gap_s": 3.0,
+      "transcript_cues": 0,
+      "sensitive_findings": [],
+      "missing_result_steps": 1,
+      "action_steps_without_click": 5
+    },
+    "issues": [
+      {
+        "severity": "warning",
+        "code": "missing_result",
+        "step": 1,
+        "message": "submit/confirm/query/save/delete step does not state the visible outcome (success message / status / number) — check the result frame"
+      },
+      {
+        "severity": "info",
+        "code": "missing_click_markers",
+        "step": null,
+        "message": "5 action step(s) have no click marker (click/type/select steps should carry one)"
+      },
+      {
+        "severity": "info",
+        "code": "few_click_markers",
+        "step": null,
+        "message": "only 0/5 steps have click markers (scroll/wait steps legitimately have none)"
+      }
+    ],
+    "error_categories": {
+      "omission": {
+        "label": "漏步",
+        "count": 1,
+        "codes": [
+          "missing_result"
+        ]
+      },
+      "object_action": {
+        "label": "对象/动作含糊",
+        "count": 0,
+        "codes": []
+      },
+      "unsupported": {
+        "label": "无证据",
+        "count": 0,
+        "codes": []
+      },
+      "screenshot": {
+        "label": "截图错配",
+        "count": 2,
+        "codes": [
+          "missing_click_markers",
+          "few_click_markers"
+        ]
+      },
+      "sensitive": {
+        "label": "敏感漏遮",
+        "count": 0,
+        "codes": []
+      }
+    },
+    "disclaimer": "structural self-check only; it cannot verify that steps match the recording"
+  },
+  "preflight": {
+    "has_audio": false,
+    "width": 1280,
+    "height": 720,
+    "fps": 15.0,
+    "duration_s": 15.13
+  },
+  "pre_redaction": {
+    "boxes": [],
+    "frames_masked": 0
+  },
+  "text_redaction": {
+    "enabled": true,
+    "findings": [],
+    "total": 0
+  },
+  "sensitive_findings": []
+}

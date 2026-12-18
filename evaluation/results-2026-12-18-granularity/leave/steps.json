@@ -1,0 +1,218 @@
+{
+  "steps": [
+    {
+      "title": "选择请假类型为年假",
+      "detail": "点击‘请假类型’下拉框，展开后选择‘年假’选项；下拉框内容变为‘年假’。",
+      "frame_index": 3,
+      "click": null,
+      "timestamp": 5.0,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 3,
+        "frame_id": "frame_0003",
+        "timestamp_s": 5.0,
+        "frame_source": "sample"
+      }
+    },
+    {
+      "title": "输入开始日期",
+      "detail": "在‘开始日期’输入框中输入‘2026-12-28’；输入框内容显示为‘2026-12-28’。",
+      "frame_index": 4,
+      "click": null,
+      "timestamp": 8.0,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 4,
+        "frame_id": "frame_0004",
+        "timestamp_s": 8.0,
+        "frame_source": "sample"
+      }
+    },
+    {
+      "title": "输入结束日期",
+      "detail": "在‘结束日期’输入框中输入‘2026-12-30’；输入框内容显示为‘2026-12-30’（根据后续成功提示反推，此步在第5帧完成输入并进入下一步）。",
+      "frame_index": 5,
+      "click": null,
+      "timestamp": 10.0,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 5,
+        "frame_id": "frame_0005",
+        "timestamp_s": 10.0,
+        "frame_source": "sample"
+      }
+    },
+    {
+      "title": "点击下一步进入第二步",
+      "detail": "点击‘下一步’按钮，页面跳转至‘请假申请（第2步/共2步）’，显示‘请假事由’和‘工作交接人’输入框。",
+      "frame_index": 6,
+      "click": null,
+      "timestamp": 14.0,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 6,
+        "frame_id": "frame_0006",
+        "timestamp_s": 14.0,
+        "frame_source": "sample"
+      }
+    },
+    {
+      "title": "填写请假事由",
+      "detail": "在‘请假事由’输入框中输入‘回家探亲’；输入框内容显示为‘回家探亲’。",
+      "frame_index": 7,
+      "click": null,
+      "timestamp": 16.0,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 7,
+        "frame_id": "frame_0007",
+        "timestamp_s": 16.0,
+        "frame_source": "sample"
+      }
+    },
+    {
+      "title": "填写工作交接人",
+      "detail": "在‘工作交接人’输入框中输入‘李娜’；输入框内容显示为‘李娜’。",
+      "frame_index": 8,
+      "click": null,
+      "timestamp": 18.0,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 8,
+        "frame_id": "frame_0008",
+        "timestamp_s": 18.0,
+        "frame_source": "sample"
+      }
+    },
+    {
+      "title": "提交请假申请",
+      "detail": "点击‘提交请假’按钮，页面下方出现绿色成功提示：‘请假提交成功：年假 2026-12-28至2026-12-30，交接人李娜，单号 QJ-2026-0093’。",
+      "frame_index": 10,
+      "click": null,
+      "timestamp": 20.0,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 10,
+        "frame_id": "frame_0010",
+        "timestamp_s": 20.0,
+        "frame_source": "sample"
+      }
+    }
+  ],
+  "frames": 10,
+  "lang": "zh",
+  "title": null,
+  "source": "leave.mp4",
+  "frame_timestamps": [
+    0.0,
+    3.0,
+    5.0,
+    8.0,
+    10.0,
+    14.0,
+    16.0,
+    18.0,
+    19.0,
+    20.0
+  ],
+  "usage": {
+    "prompt_tokens": 9841,
+    "completion_tokens": 652,
+    "total_tokens": 10493,
+    "completion_tokens_details": {
+      "text_tokens": 652
+    },
+    "prompt_tokens_details": {
+      "image_tokens": 8820,
+      "text_tokens": 1021,
+      "cached_tokens": 8320
+    }
+  },
+  "model_calls": 1,
+  "transcript": [],
+  "transcript_source": null,
+  "quality": {
+    "score": 95,
+    "grade": "A",
+    "metrics": {
+      "steps": 7,
+      "frames": 10,
+      "frame_coverage": 0.7,
+      "click_markers": 0,
+      "click_ratio": 0.0,
+      "evidence_bound": 7,
+      "evidence_coverage": 1.0,
+      "empty_detail": 0,
+      "vague_steps": 0,
+      "duplicate_titles": 0,
+      "out_of_order": 0,
+      "max_time_gap_s": 4.0,
+      "transcript_cues": 0,
+      "sensitive_findings": [],
+      "missing_result_steps": 0,
+      "action_steps_without_click": 7
+    },
+    "issues": [
+      {
+        "severity": "info",
+        "code": "missing_click_markers",
+        "step": null,
+        "message": "7 action step(s) have no click marker (click/type/select steps should carry one)"
+      },
+      {
+        "severity": "info",
+        "code": "few_click_markers",
+        "step": null,
+        "message": "only 0/7 steps have click markers (scroll/wait steps legitimately have none)"
+      }
+    ],
+    "error_categories": {
+      "omission": {
+        "label": "漏步",
+        "count": 0,
+        "codes": []
+      },
+      "object_action": {
+        "label": "对象/动作含糊",
+        "count": 0,
+        "codes": []
+      },
+      "unsupported": {
+        "label": "无证据",
+        "count": 0,
+        "codes": []
+      },
+      "screenshot": {
+        "label": "截图错配",
+        "count": 2,
+        "codes": [
+          "missing_click_markers",
+          "few_click_markers"
+        ]
+      },
+      "sensitive": {
+        "label": "敏感漏遮",
+        "count": 0,
+        "codes": []
+      }
+    },
+    "disclaimer": "structural self-check only; it cannot verify that steps match the recording"
+  },
+  "preflight": {
+    "has_audio": false,
+    "width": 1280,
+    "height": 720,
+    "fps": 15.0,
+    "duration_s": 22.13
+  },
+  "pre_redaction": {
+    "boxes": [],
+    "frames_masked": 0
+  },
+  "text_redaction": {
+    "enabled": true,
+    "findings": [],
+    "total": 0
+  },
+  "sensitive_findings": []
+}

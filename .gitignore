@@ -1,0 +1,19 @@
+__pycache__/
+*.pyc
+examples/demo_frames/
+examples/hard_frames/
+sop-out/
+*.rec2sop/
+.pytest_cache/
+examples/*/frames/
+dist/
+build/
+*.egg-info/
+
+evaluation/results/*/frames/
+
+# Local-only working notes (not part of the public tree)
+reports/
+REPORT.md
+docs/promo-*.md
+docs/release-checklist.md

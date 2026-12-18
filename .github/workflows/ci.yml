@@ -1,0 +1,86 @@
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+        # Pillow floor and ceiling lines: getdata() deprecation in
+        # Pillow 13 broke --quiet stderr; both ends must stay green.
+        pillow: ["Pillow>=10,<11", "Pillow>=13,<14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install package with matrix Pillow
+        run: |
+          pip install -e .
+          pip install "${{ matrix.pillow }}"
+          python -c "import PIL; print('Pillow', PIL.__version__)"
+      - name: Run tests (mock mode, no API key)
+        run: python -W error::DeprecationWarning -m unittest discover -s tests -v
+      - name: Smoke-test the CLI in mock mode
+        run: python -m rec2sop examples/demo.mp4 -o /tmp/sop.md --mock
+      - name: Smoke-test bundled demo + --quiet stderr contract
+        run: |
+          cd /tmp
+          python -m rec2sop demo -o /tmp/demo-sop --quiet > /tmp/demo.json 2> /tmp/demo.err
+          test ! -s /tmp/demo.err
+          python -c "import json; json.load(open('/tmp/demo.json'))"
+      - name: Smoke-test the web UI (mock mode)
+        run: |
+          python -m rec2sop serve --mock --port 8791 &
+          sleep 2
+          curl -sf http://127.0.0.1:8791/ | grep -q rec2sop
+          curl -sf http://127.0.0.1:8791/api/config
+          kill %1
+  security-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Secret scan (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dependency audit (pip-audit, informational)
+        continue-on-error: true
+        run: |
+          pip install pip-audit
+          pip install -e .
+          pip-audit
+  windows:
+    # Windows acceptance 2026-12-18: ffmpeg 9.1 removed -vsync and
+    # broke the zero-key demo; Linux CI never saw it. This job is
+    # the regression net. NOT RUN until first push.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install ffmpeg
+        run: choco install ffmpeg -y --no-progress
+      - name: Install package
+        run: pip install -e .
+      - name: ffmpeg version
+        run: ffmpeg -version
+      - name: Run tests (mock mode, no API key)
+        run: python -m unittest discover -s tests -v
+      - name: Smoke-test bundled demo (zero key)
+        shell: pwsh
+        run: |
+          python -m rec2sop demo -o demo-sop --quiet > demo.json 2> demo.err
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          python -c "import json; json.load(open('demo.json'))"

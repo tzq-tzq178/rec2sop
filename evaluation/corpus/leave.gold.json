@@ -1,0 +1,41 @@
+{
+  "source": "scripted real-app capture (Tk desktop app under Xvfb, x11grab)",
+  "anchor_source": "frame audit 2026-12-18: 1 fps contact sheet of the recording; timestamp_s = when the step result first becomes visible (approx. +/-1 s; steps without a distinct visible result interpolated between neighbours). Future recordings stamp exact times via tools/record_corpus.py.",
+  "steps": [
+    {
+      "title": "选择请假类型为年假",
+      "detail": "打开请假类型下拉菜单，选择年假",
+      "timestamp_s": 6.5
+    },
+    {
+      "title": "填写开始日期",
+      "detail": "在开始日期输入框中填写 2026-12-28",
+      "timestamp_s": 9.5
+    },
+    {
+      "title": "填写结束日期",
+      "detail": "在结束日期输入框中填写 2026-12-30",
+      "timestamp_s": 12.5
+    },
+    {
+      "title": "点击下一步进入第二页",
+      "detail": "点击下一步按钮，进入请假申请第2步",
+      "timestamp_s": 13.5
+    },
+    {
+      "title": "填写请假事由",
+      "detail": "在请假事由输入框中填写回家探亲",
+      "timestamp_s": 16.0
+    },
+    {
+      "title": "填写工作交接人",
+      "detail": "在工作交接人输入框中填写李娜",
+      "timestamp_s": 18.0
+    },
+    {
+      "title": "点击提交请假并确认成功",
+      "detail": "点击提交请假按钮，页面显示请假提交成功和单号 QJ-2026-0093",
+      "timestamp_s": 19.5
+    }
+  ]
+}

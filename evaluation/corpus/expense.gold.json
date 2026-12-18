@@ -1,0 +1,31 @@
+{
+  "source": "scripted real-app capture (Tk desktop app under Xvfb, x11grab)",
+  "anchor_source": "frame audit 2026-12-18: 1 fps contact sheet of the recording; timestamp_s = when the step result first becomes visible (approx. +/-1 s; steps without a distinct visible result interpolated between neighbours). Future recordings stamp exact times via tools/record_corpus.py.",
+  "steps": [
+    {
+      "title": "填写申请人姓名",
+      "detail": "在申请人输入框中填写张小明",
+      "timestamp_s": 3.5
+    },
+    {
+      "title": "填写报销金额",
+      "detail": "在报销金额输入框中填写 386.50",
+      "timestamp_s": 5.5
+    },
+    {
+      "title": "选择费用类别为餐饮",
+      "detail": "打开费用类别下拉菜单，选择餐饮",
+      "timestamp_s": 8.5
+    },
+    {
+      "title": "填写事由说明",
+      "detail": "在事由说明输入框中填写客户拜访午餐",
+      "timestamp_s": 10.5
+    },
+    {
+      "title": "点击提交申请并确认成功",
+      "detail": "点击提交申请按钮，页面显示提交成功和单号 BX-2026-0417",
+      "timestamp_s": 12.5
+    }
+  ]
+}

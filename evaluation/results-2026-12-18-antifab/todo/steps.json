@@ -1,0 +1,187 @@
+{
+  "steps": [
+    {
+      "title": "在新任务输入框中输入任务名称",
+      "detail": "点击输入框后输入‘提交季度预算’，输入完成后输入框内容为‘提交季度预算’",
+      "frame_index": 3,
+      "click": null,
+      "timestamp": 3.0,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 3,
+        "frame_id": "frame_0003",
+        "timestamp_s": 3.0,
+        "frame_source": "sample"
+      }
+    },
+    {
+      "title": "添加新任务",
+      "detail": "点击‘添加任务’按钮，任务列表新增一项‘提交季度预算’，下方出现绿色提示文字‘已添加任务：提交季度预算’",
+      "frame_index": 4,
+      "click": null,
+      "timestamp": 4.0,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 4,
+        "frame_id": "frame_0004",
+        "timestamp_s": 4.0,
+        "frame_source": "sample"
+      }
+    },
+    {
+      "title": "选择待删除任务",
+      "detail": "在任务列表中选中‘预订机票’（该行背景变灰）",
+      "frame_index": 5,
+      "click": null,
+      "timestamp": 5.0,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 5,
+        "frame_id": "frame_0005",
+        "timestamp_s": 5.0,
+        "frame_source": "sample"
+      }
+    },
+    {
+      "title": "点击删除按钮触发确认弹窗",
+      "detail": "点击‘删除选中任务’按钮，弹出确认对话框，显示‘确定要删除任务「预订机票」吗？’，并提供‘确认删除’和‘取消’两个按钮",
+      "frame_index": 6,
+      "click": null,
+      "timestamp": 9.0,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 6,
+        "frame_id": "frame_0006",
+        "timestamp_s": 9.0,
+        "frame_source": "sample"
+      }
+    },
+    {
+      "title": "确认删除选中任务",
+      "detail": "点击‘确认删除’按钮，任务列表中‘预订机票’被移除，下方绿色提示文字变为‘已删除任务：预订机票’",
+      "frame_index": 7,
+      "click": null,
+      "timestamp": 11.0,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 7,
+        "frame_id": "frame_0007",
+        "timestamp_s": 11.0,
+        "frame_source": "sample"
+      }
+    }
+  ],
+  "frames": 7,
+  "lang": "zh",
+  "title": null,
+  "source": "todo.mp4",
+  "frame_timestamps": [
+    0.0,
+    1.0,
+    3.0,
+    4.0,
+    5.0,
+    9.0,
+    11.0
+  ],
+  "usage": {
+    "prompt_tokens": 7323,
+    "completion_tokens": 428,
+    "total_tokens": 7751,
+    "completion_tokens_details": {
+      "text_tokens": 428
+    },
+    "prompt_tokens_details": {
+      "image_tokens": 6174,
+      "text_tokens": 1149,
+      "cached_tokens": 0
+    }
+  },
+  "model_calls": 1,
+  "transcript": [],
+  "transcript_source": null,
+  "quality": {
+    "score": 95,
+    "grade": "A",
+    "metrics": {
+      "steps": 5,
+      "frames": 7,
+      "frame_coverage": 0.714,
+      "click_markers": 0,
+      "click_ratio": 0.0,
+      "evidence_bound": 5,
+      "evidence_coverage": 1.0,
+      "empty_detail": 0,
+      "vague_steps": 0,
+      "duplicate_titles": 0,
+      "out_of_order": 0,
+      "max_time_gap_s": 4.0,
+      "transcript_cues": 0,
+      "sensitive_findings": [],
+      "missing_result_steps": 0,
+      "action_steps_without_click": 5
+    },
+    "issues": [
+      {
+        "severity": "info",
+        "code": "missing_click_markers",
+        "step": null,
+        "message": "5 action step(s) have no click marker (click/type/select steps should carry one)"
+      },
+      {
+        "severity": "info",
+        "code": "few_click_markers",
+        "step": null,
+        "message": "only 0/5 steps have click markers (scroll/wait steps legitimately have none)"
+      }
+    ],
+    "error_categories": {
+      "omission": {
+        "label": "漏步",
+        "count": 0,
+        "codes": []
+      },
+      "object_action": {
+        "label": "对象/动作含糊",
+        "count": 0,
+        "codes": []
+      },
+      "unsupported": {
+        "label": "无证据",
+        "count": 0,
+        "codes": []
+      },
+      "screenshot": {
+        "label": "截图错配",
+        "count": 2,
+        "codes": [
+          "missing_click_markers",
+          "few_click_markers"
+        ]
+      },
+      "sensitive": {
+        "label": "敏感漏遮",
+        "count": 0,
+        "codes": []
+      }
+    },
+    "disclaimer": "structural self-check only; it cannot verify that steps match the recording"
+  },
+  "preflight": {
+    "has_audio": false,
+    "width": 1280,
+    "height": 720,
+    "fps": 15.0,
+    "duration_s": 14.6
+  },
+  "pre_redaction": {
+    "boxes": [],
+    "frames_masked": 0
+  },
+  "text_redaction": {
+    "enabled": true,
+    "findings": [],
+    "total": 0
+  },
+  "sensitive_findings": []
+}

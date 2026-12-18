@@ -1,0 +1,9 @@
+include README.md README.zh-CN.md CHANGELOG.md CONTRIBUTING.md LICENSE SECURITY.md
+include assets/demo.gif assets/demo-poster.png assets/sop-preview.png
+include rec2sop/assets/demo.mp4
+recursive-include examples *.mp4 *.json *.md *.srt *.py
+recursive-include docs *.md
+global-exclude promo-*.md release-checklist.md
+prune reports
+prune build
+global-exclude *.egg-info

@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rec2sop"
+version = "0.8.1"
+description = "Turn a screen recording into a step-by-step SOP with screenshots"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = ["Pillow>=10,<14"]
+keywords = ["sop", "screen-recording", "vision", "documentation", "tutorial",
+            "markdown", "ffmpeg", "vision-model"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Environment :: Web Environment",
+    "Intended Audience :: Developers",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Documentation",
+    "Topic :: Multimedia :: Video",
+    "Topic :: Utilities",
+]
+
+[project.urls]
+Homepage = "https://github.com/tzq-tzq178/rec2sop"
+Repository = "https://github.com/tzq-tzq178/rec2sop"
+Issues = "https://github.com/tzq-tzq178/rec2sop/issues"
+Changelog = "https://github.com/tzq-tzq178/rec2sop/blob/main/CHANGELOG.md"
+
+[project.scripts]
+rec2sop = "rec2sop.__main__:main"
+
+[tool.setuptools]
+packages = ["rec2sop", "rec2sop.assets"]
+
+[tool.setuptools.package-data]
+"rec2sop.assets" = ["demo.mp4"]

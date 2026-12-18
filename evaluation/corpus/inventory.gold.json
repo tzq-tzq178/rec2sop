@@ -1,0 +1,21 @@
+{
+  "source": "scripted real-app capture (Tk desktop app under Xvfb, x11grab)",
+  "anchor_source": "frame audit 2026-12-18: 1 fps contact sheet of the recording; timestamp_s = when the step result first becomes visible (approx. +/-1 s; steps without a distinct visible result interpolated between neighbours). Future recordings stamp exact times via tools/record_corpus.py.",
+  "steps": [
+    {
+      "title": "输入搜索关键词无线",
+      "detail": "在搜索关键词输入框中填写无线",
+      "timestamp_s": 3.5
+    },
+    {
+      "title": "点击查询查看结果",
+      "detail": "点击查询按钮，列表显示2件无线商品",
+      "timestamp_s": 4.5
+    },
+    {
+      "title": "选中无线鼠标查看详情",
+      "detail": "点击列表中的无线鼠标 M220，页面显示库存42件和仓位 A-03",
+      "timestamp_s": 6.5
+    }
+  ]
+}

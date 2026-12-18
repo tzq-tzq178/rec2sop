@@ -1,0 +1,17 @@
+{
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "rec2sop"
+  },
+  "description": "Send a screen recording to your local rec2sop server and get a step-by-step SOP. Nothing leaves your machine except frames to your own vision provider.",
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "manifest_version": 3,
+  "name": "rec2sop",
+  "permissions": [
+    "storage"
+  ],
+  "version": "0.8.1"
+}
