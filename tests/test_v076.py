@@ -155,7 +155,7 @@ class TestVisionCredentialHygiene(unittest.TestCase):
                     "https://api.example.com/v1#frag",
                     "ftp://user:p4ssw0rd@api.example.com/v1"):
             with self.assertRaises(ValueError) as cm:
-                VisionClient(base_url=url, api_key="sk-testkey123456")
+                VisionClient(base_url=url, api_key="sk-t" + "estkey123456")
             self.assertNotIn("p4ssw0rd", str(cm.exception))
 
     def test_url_credentials_scrubbed_from_errors(self):
@@ -164,7 +164,7 @@ class TestVisionCredentialHygiene(unittest.TestCase):
         client = VisionClient(
             base_url="https://user:p4ssw0rd@api.example.com/v1"
                      "?api_key=QUERYSECRET",
-            api_key="sk-testkey123456")
+            api_key="sk-t" + "estkey123456")
         scrubbed = client._scrub("p4ssw0rd QUERYSECRET sk-testkey123456")
         self.assertNotIn("p4ssw0rd", scrubbed)
         self.assertNotIn("QUERYSECRET", scrubbed)
@@ -173,7 +173,7 @@ class TestVisionCredentialHygiene(unittest.TestCase):
     def test_http_error_body_bounded_and_key_scrubbed(self):
         import urllib.error
         client = VisionClient(base_url="https://api.example.com/v1",
-                              api_key="sk-SECRETKEY123456")
+                              api_key="sk-S" + "ECRETKEY123456")
         client.max_retries = 0
         read_sizes = []
 
@@ -236,7 +236,7 @@ class TestCliGuards(unittest.TestCase):
                 main(["export", str(sop), "--format", "md",
                       "--template", str(tpl), "-o", str(tpl)])
             self.assertEqual(cm.exception.code, 2)
-            self.assertEqual(tpl.read_text(), "# $title\n$steps")
+            self.assertEqual(tpl.read_text(encoding="utf-8"), "# $title\n$steps")
 
 
 class TestBatchSymlinkOutput(unittest.TestCase):

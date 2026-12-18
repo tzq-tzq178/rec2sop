@@ -61,13 +61,13 @@ class QualityTest(unittest.TestCase):
             env = {**os.environ, "PYTHONPATH": str(ROOT)}
             ok = subprocess.run(
                 [sys.executable, "-m", "rec2sop", "check", td],
-                capture_output=True, text=True, env=env)
+                capture_output=True, text=True, encoding="utf-8", env=env)
             self.assertEqual(ok.returncode, 0, ok.stderr)
             self.assertIn('"score"', ok.stdout)
             gate = subprocess.run(
                 [sys.executable, "-m", "rec2sop", "check", td,
                  "--min-quality", "90"],
-                capture_output=True, text=True, env=env)
+                capture_output=True, text=True, encoding="utf-8", env=env)
             self.assertEqual(gate.returncode, 3)
 
 
@@ -186,7 +186,7 @@ class PackagingTest(unittest.TestCase):
                     "examples/plugins/prefix_titles.py"):
             self.assertTrue((ROOT / rel).is_file(), rel)
         manifest = json.loads(
-            (ROOT / "extension/manifest.json").read_text())
+            (ROOT / "extension/manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["manifest_version"], 3)
         self.assertTrue(all("127.0.0.1" in h or "localhost" in h
                             for h in manifest["host_permissions"]))

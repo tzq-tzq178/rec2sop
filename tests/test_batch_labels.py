@@ -62,7 +62,7 @@ class TestBatchSameNameCli(unittest.TestCase):
                  str(td / "a" / "demo.mp4"),
                  str(td / "b" / "demo.mp4"),
                  "--mock", "--quiet", "-o", str(td / "out")],
-                capture_output=True, text=True, cwd=ROOT, timeout=120)
+                capture_output=True, text=True, encoding="utf-8", cwd=ROOT, timeout=120)
             self.assertEqual(proc.returncode, 0, proc.stderr)
             index = (td / "out" / "index.md").read_text(
                 encoding="utf-8")

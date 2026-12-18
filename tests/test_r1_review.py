@@ -28,7 +28,7 @@ print(web.cleanup_stale_temp_dirs(root=Path(sys.argv[1])))
 
 
 def _age_marker(d: Path, heartbeat: float):
-    m = json.loads((d / web.OWNER_MARKER).read_text())
+    m = json.loads((d / web.OWNER_MARKER).read_text(encoding="utf-8"))
     m["heartbeat"] = heartbeat
     (d / web.OWNER_MARKER).write_text(json.dumps(m))
     return m
@@ -39,7 +39,7 @@ class TestR1Review(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             child = subprocess.Popen(
                 [PY, "-c", CHILD_OWNER, td], cwd=ROOT,
-                stdout=subprocess.PIPE, text=True)
+                stdout=subprocess.PIPE, text=True, encoding="utf-8")
             try:
                 d = Path(child.stdout.readline().strip())
                 self.assertTrue(d.is_dir())
@@ -47,11 +47,11 @@ class TestR1Review(unittest.TestCase):
                 # 应在无人触碰下自行刷新，第二实例清扫不得删。
                 _age_marker(d, time.time() - 3 * 3600)
                 time.sleep(0.4)
-                m = json.loads((d / web.OWNER_MARKER).read_text())
+                m = json.loads((d / web.OWNER_MARKER).read_text(encoding="utf-8"))
                 self.assertGreater(m["heartbeat"], time.time() - 5)
                 out = subprocess.run([PY, "-c", CHILD_SWEEP, td],
                                      cwd=ROOT, capture_output=True,
-                                     text=True, timeout=30)
+                                     text=True, encoding="utf-8", timeout=30)
                 self.assertEqual(out.stdout.strip(), "0", out.stderr)
                 self.assertTrue(d.exists())
             finally:
@@ -59,7 +59,7 @@ class TestR1Review(unittest.TestCase):
             # owner 已死 + heartbeat 超 retention -> 回收
             _age_marker(d, time.time() - web.TEMP_RETENTION_SECONDS - 60)
             out = subprocess.run([PY, "-c", CHILD_SWEEP, td], cwd=ROOT,
-                                 capture_output=True, text=True, timeout=30)
+                                 capture_output=True, text=True, encoding="utf-8", timeout=30)
             self.assertEqual(out.stdout.strip(), "1", out.stderr)
             self.assertFalse(d.exists())
 
@@ -70,10 +70,10 @@ class TestR1Review(unittest.TestCase):
         try:
             t = web._start_heartbeat()
             h1 = json.loads((work / web.OWNER_MARKER)
-                            .read_text())["heartbeat"]
+                            .read_text(encoding="utf-8"))["heartbeat"]
             time.sleep(0.35)
             h2 = json.loads((work / web.OWNER_MARKER)
-                            .read_text())["heartbeat"]
+                            .read_text(encoding="utf-8"))["heartbeat"]
             self.assertGreater(h2, h1 + 0.15)
         finally:
             web._heartbeat_stop.set(); t.join(2)
@@ -128,7 +128,7 @@ class TestR1Review(unittest.TestCase):
             # 另一真实进程做启动清扫：不认识该 job，只看 marker
             out = subprocess.run(
                 [PY, "-c", CHILD_SWEEP, str(work.parent)], cwd=ROOT,
-                capture_output=True, text=True, timeout=30)
+                capture_output=True, text=True, encoding="utf-8", timeout=30)
             self.assertTrue(work.exists(),
                             f"swept during export: {out.stdout} {out.stderr}")
             release.set(); th.join(15)
@@ -170,7 +170,7 @@ class TestR1Review(unittest.TestCase):
                 t.join(5)
             self.assertEqual(errors, [])
             self.assertTrue(d.exists())
-            json.loads((d / web.OWNER_MARKER).read_text())  # 最终合法
+            json.loads((d / web.OWNER_MARKER).read_text(encoding="utf-8"))  # 最终合法
 
     def test_corrupt_marker_first_discovery_retention(self):
         # F-02 unified rule: corrupt marker != expired; retention
@@ -215,7 +215,7 @@ class TestR1Review(unittest.TestCase):
         proc = subprocess.Popen(
             [PY, "-m", "rec2sop", "serve", "--port", "0", "--mock"],
             cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            text=True)
+            text=True, encoding="utf-8")
         try:
             line = proc.stdout.readline()
             self.assertIn("web UI", line, line)

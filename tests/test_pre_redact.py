@@ -113,9 +113,9 @@ class TestMaskedBeforeSend(unittest.TestCase):
                          pre_redact_boxes=boxes)
             self.assertEqual(result["pre_redaction"]["boxes"], boxes)
             saved = json.loads(
-                (out / ".rec2sop" / "steps.json").read_text()
+                (out / ".rec2sop" / "steps.json").read_text(encoding="utf-8")
                 if (out / ".rec2sop" / "steps.json").exists()
-                else next(out.rglob("steps.json")).read_text())
+                else next(out.rglob("steps.json")).read_text(encoding="utf-8"))
             self.assertEqual(saved["pre_redaction"]["boxes"], boxes)
 
 

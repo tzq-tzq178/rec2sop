@@ -498,6 +498,13 @@ def _export(argv: list[str]) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Windows consoles/pipes default to cp1252/cp936; Chinese JSON
+    # output must not crash with UnicodeEncodeError.
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8")
+        except (AttributeError, ValueError, OSError):
+            pass
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] == "demo":
         return _demo(argv[1:])

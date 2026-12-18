@@ -41,7 +41,7 @@ class OcrWording(unittest.TestCase):
     def _help(self, *argv):
         r = subprocess.run([sys.executable, "-m", "rec2sop", *argv,
                             "--help"], cwd=ROOT, capture_output=True,
-                           text=True, timeout=60)
+                           text=True, encoding="utf-8", timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
         return r.stdout
 

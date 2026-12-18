@@ -51,12 +51,12 @@ class TestAtomicMarker(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             work = Path(td)
             web._write_owner_marker(work)
-            before = (work / web.OWNER_MARKER).read_text()
+            before = (work / web.OWNER_MARKER).read_text(encoding="utf-8")
             with mock.patch.object(web.os, "replace",
                                    side_effect=OSError("crash")):
                 web._write_owner_marker(work)
             self.assertEqual(
-                (work / web.OWNER_MARKER).read_text(), before)
+                (work / web.OWNER_MARKER).read_text(encoding="utf-8"), before)
             json.loads(before)  # still complete/readable
             self.assertEqual(
                 list(work.glob(web.OWNER_MARKER + ".tmp-*")), [])
@@ -92,7 +92,7 @@ class TestCorruptMarker(unittest.TestCase):
                 now=now, root=Path(td)), 0)
             self.assertTrue(d.exists())
             sidecar = json.loads(
-                (d / web.OWNER_CORRUPT_SIDECAR).read_text())
+                (d / web.OWNER_CORRUPT_SIDECAR).read_text(encoding="utf-8"))
             self.assertAlmostEqual(sidecar["first_seen"], now, delta=5)
 
     def test_corrupt_orphan_eventually_reclaimed(self):
@@ -120,13 +120,13 @@ class TestCorruptMarker(unittest.TestCase):
                 now=now, root=Path(td)), 0)
             self.assertTrue(legacy.exists())
             sidecar = json.loads(
-                (legacy / web.OWNER_CORRUPT_SIDECAR).read_text())
+                (legacy / web.OWNER_CORRUPT_SIDECAR).read_text(encoding="utf-8"))
             self.assertEqual(sidecar["first_seen"], now)
             # restart within 24 h: kept, clock not reset
             self.assertEqual(web.cleanup_stale_temp_dirs(
                 now=now + 3600, root=Path(td)), 0)
             self.assertEqual(json.loads(
-                (legacy / web.OWNER_CORRUPT_SIDECAR).read_text()
+                (legacy / web.OWNER_CORRUPT_SIDECAR).read_text(encoding="utf-8")
             )["first_seen"], now)
             # past 24 h from discovery: reclaimed
             later = now + web.OWNER_HARD_RETENTION_SECONDS + 60
@@ -149,7 +149,7 @@ class TestCorruptMarker(unittest.TestCase):
                 t.join(5)
             self.assertEqual(results, [now] * 8)
             self.assertEqual(json.loads(
-                (d / web.OWNER_CORRUPT_SIDECAR).read_text()
+                (d / web.OWNER_CORRUPT_SIDECAR).read_text(encoding="utf-8")
             )["first_seen"], now)
 
     def test_empty_sidecar_being_written_waits_for_record(self):
@@ -185,7 +185,7 @@ class TestCorruptMarker(unittest.TestCase):
             self.assertEqual(web.cleanup_stale_temp_dirs(
                 now=now, root=Path(td)), 0)
             self.assertTrue(d.exists())
-            self.assertEqual(sidecar.read_text(), "{partial")
+            self.assertEqual(sidecar.read_text(encoding="utf-8"), "{partial")
             # sidecar itself older than retention: bounded reclaim
             os.utime(sidecar, (ancient, ancient))
             self.assertEqual(web.cleanup_stale_temp_dirs(
@@ -214,7 +214,7 @@ class TestCorruptMarker(unittest.TestCase):
                 self.assertEqual(web.cleanup_stale_temp_dirs(
                     now=now, root=Path(td)), 0)
                 self.assertTrue(d.exists())
-                self.assertIn(raw, sidecar.read_text())
+                self.assertIn(raw, sidecar.read_text(encoding="utf-8"))
 
     def test_invalid_first_seen_old_sidecar_bounded_reclaim(self):
         # Invalid timestamp + sidecar mtime past hard retention:
@@ -281,7 +281,7 @@ class TestCorruptMarker(unittest.TestCase):
                 stop.set(); t.join(5)
             for d in dirs:
                 self.assertTrue(d.exists())
-                json.loads((d / web.OWNER_MARKER).read_text())
+                json.loads((d / web.OWNER_MARKER).read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

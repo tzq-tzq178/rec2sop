@@ -53,7 +53,7 @@ class CorruptInputTest(unittest.TestCase):
             proc = subprocess.run(
                 [sys.executable, "-m", "rec2sop", str(bad),
                  "-o", str(Path(td) / "out"), "--mock"],
-                capture_output=True, text=True, cwd=ROOT)
+                capture_output=True, text=True, encoding="utf-8", cwd=ROOT)
             self.assertEqual(proc.returncode, 1)
             self.assertNotIn("Traceback", proc.stderr)
 
@@ -209,7 +209,7 @@ class CliPreflightTest(unittest.TestCase):
         proc = subprocess.run(
             [sys.executable, "-m", "rec2sop", "examples/demo.mp4",
              "-o", "/tmp/never.md", "--mock", "--template", "nope-xyz"],
-            capture_output=True, text=True, cwd=ROOT)
+            capture_output=True, text=True, encoding="utf-8", cwd=ROOT)
         self.assertEqual(proc.returncode, 2)
         self.assertIn("unknown template", proc.stderr)
 
@@ -218,7 +218,7 @@ class CliPreflightTest(unittest.TestCase):
         proc = subprocess.run(
             [sys.executable, "-m", "rec2sop", "examples/demo.mp4",
              "-o", "/tmp/never.md"],
-            capture_output=True, text=True, cwd=ROOT, env=env)
+            capture_output=True, text=True, encoding="utf-8", cwd=ROOT, env=env)
         self.assertEqual(proc.returncode, 2)
         self.assertIn("bogus", proc.stderr)
         self.assertNotIn("Traceback", proc.stderr)

@@ -413,7 +413,7 @@ class TestSignalCleanup(unittest.TestCase):
                 [sys.executable, "-m", "rec2sop", "serve", "--mock",
                  "--port", "0"],
                 cwd=td, env=env, stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT, text=True)
+                stderr=subprocess.STDOUT, text=True, encoding="utf-8")
             try:
                 line = proc.stdout.readline()
                 self.assertIn("rec2sop web UI", line)
@@ -450,11 +450,11 @@ class TestVersionAlignment(unittest.TestCase):
     def test_version_single_source(self):
         from rec2sop import __version__
         self.assertEqual(__version__, "0.8.1")
-        pyproject = (ROOT / "pyproject.toml").read_text()
+        pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
         self.assertIn('version = "0.8.1"', pyproject)
         self.assertIn("Pillow>=10,<14", pyproject)
         manifest = json.loads(
-            (ROOT / "extension" / "manifest.json").read_text())
+            (ROOT / "extension" / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["version"], "0.8.1")
 
 

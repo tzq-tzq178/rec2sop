@@ -42,7 +42,7 @@ class TestR1Sweep(unittest.TestCase):
     def test_heartbeat_loop_refreshes_long_edit_and_preserves_created(self):
         work = web._new_job_dir()
         try:
-            m0 = json.loads((work / web.OWNER_MARKER).read_text())
+            m0 = json.loads((work / web.OWNER_MARKER).read_text(encoding="utf-8"))
             # simulate 3h browser-only editing: marker goes stale
             m0["heartbeat"] = time.time() - 3 * 3600
             (work / web.OWNER_MARKER).write_text(json.dumps(m0))
@@ -53,7 +53,7 @@ class TestR1Sweep(unittest.TestCase):
             finally:
                 web._heartbeat_stop.set(); t.join(2)
                 web.HEARTBEAT_INTERVAL_SECONDS = old
-            m1 = json.loads((work / web.OWNER_MARKER).read_text())
+            m1 = json.loads((work / web.OWNER_MARKER).read_text(encoding="utf-8"))
             self.assertGreater(m1["heartbeat"], time.time() - 5)
             self.assertEqual(m1["created"], m0["created"])
             self.assertEqual(m1["instance"], web._INSTANCE_ID)

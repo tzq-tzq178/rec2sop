@@ -247,6 +247,21 @@ def _pid_alive(pid) -> bool:
         return False
     if pid == os.getpid():
         return True
+    if os.name == "nt":
+        # os.kill(pid, 0) on Windows terminates the target instead of
+        # probing it; query the process handle instead.
+        import ctypes
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.OpenProcess(0x1000, False, pid)
+        if not handle:
+            return ctypes.GetLastError() == 5  # access denied: exists
+        try:
+            code = ctypes.c_ulong()
+            if not kernel32.GetExitCodeProcess(handle, ctypes.byref(code)):
+                return True
+            return code.value == 259  # STILL_ACTIVE
+        finally:
+            kernel32.CloseHandle(handle)
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
