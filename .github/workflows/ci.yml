@@ -87,4 +87,4 @@ jobs:
         run: |
           python -m rec2sop demo -o demo-sop --quiet > demo.json 2> demo.err
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          python -c "import json; json.load(open('demo.json'))"
+          python -c "import json; json.load(open('demo.json', encoding='utf-8'))"
