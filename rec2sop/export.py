@@ -166,6 +166,20 @@ def screenshot_image(frame_path: Path, step: dict | None = None,
                 f"(> {MAX_FRAME_PIXELS // 1_000_000} MP); refusing to "
                 "decode it")
         out = redact_image(img.convert("RGB"), step.get("redactions"))
+        solid = step.get("solid_redactions")
+        if solid:
+            # Pre-send redaction boxes: solid black, matching
+            # apply_pre_redaction — pixelate/blur is the weaker
+            # per-step editor redaction, not this promise.
+            from PIL import ImageDraw
+            draw = ImageDraw.Draw(out)
+            for box in solid:
+                if isinstance(box, dict):
+                    rect = _clamp_box(box, out.width, out.height)
+                    if rect is not None:
+                        draw.rectangle(
+                            [rect[0], rect[1], rect[2] - 1, rect[3] - 1],
+                            fill=(0, 0, 0))
     if annotate:
         out = annotate_click(out, step.get("click"), number)
     return out
@@ -174,8 +188,10 @@ def screenshot_image(frame_path: Path, step: dict | None = None,
 def screenshot_bytes(frame_path: Path, boxes: list[dict] | None,
                      quality: int = 88, click=None,
                      number: int | None = None,
-                     annotate: bool = True) -> bytes:
-    step = {"redactions": boxes, "click": click}
+                     annotate: bool = True,
+                     solid_boxes: list[dict] | None = None) -> bytes:
+    step = {"redactions": boxes, "click": click,
+            "solid_redactions": solid_boxes}
     img = screenshot_image(frame_path, step, number=number,
                            annotate=annotate)
     buf = io.BytesIO()
@@ -228,7 +244,8 @@ def export_markdown_zip(frames: list[Path], steps: list[dict],
         name = f"screenshots/step-{i:02d}.jpg"
         shots.append((name, screenshot_bytes(
             _step_frame(frames, s), s.get("redactions"),
-            click=s.get("click"), number=i, annotate=annotate)))
+            click=s.get("click"), number=i, annotate=annotate,
+            solid_boxes=s.get("solid_redactions"))))
         blocks.append(f"## {md_escape(_step_heading(i, s, lang))}\n\n"
                       f"{md_escape(s.get('detail', ''))}\n\n"
                       f"![step {i}]({name})")
@@ -274,6 +291,7 @@ def export_html(frames: list[Path], steps: list[dict],
     for i, s in enumerate(steps, 1):
         b64 = base64.b64encode(screenshot_bytes(
             _step_frame(frames, s), s.get("redactions"),
+            solid_boxes=s.get("solid_redactions"),
             click=s.get("click"), number=i, annotate=annotate)).decode()
         detail_html = html.escape(str(s.get("detail", ""))).replace(
             "\n", "<br>")
@@ -386,29 +404,35 @@ def export_pdf(frames: list[Path], steps: list[dict],
             shot = shot.resize(
                 (content_w, round(shot.height * content_w / shot.width)),
                 Image.Resampling.LANCZOS)
-        head_lines = _wrap(draw, _step_heading(i, s, lang), head_font, content_w)
+        head_lines = _wrap(draw, _step_heading(i, s, lang).replace("⚠️", "[!]"), head_font, content_w)
         body_lines = _wrap(draw, str(s.get("detail", "")), body_font, content_w)
-        # Keep heading with at least the start of its step: if the
-        # heading itself would strand at a page bottom, break first.
-        if y + len(head_lines) * 54 + 48 > page_h - margin \
-                and y > margin + 120:
+        # Keep the whole step together: heading + body + screenshot
+        # are pre-measured as one block. If it fits a fresh page
+        # but not the remaining space, break BEFORE the heading so
+        # the title never strands away from its screenshot. If the
+        # block exceeds a full page, shrink the screenshot to fit
+        # with its text (unless the text alone nearly fills a
+        # page, where flow() paginates the text as before).
+        text_h = len(head_lines) * 54 + len(body_lines) * 48 + 24
+        full_h = page_h - 2 * margin
+        if text_h + shot.height > full_h and text_h < full_h - 200:
+            target_h = full_h - text_h - 56
+            shot = shot.resize(
+                (max(1, round(shot.width * target_h / shot.height)),
+                 target_h), Image.Resampling.LANCZOS)
+        block_h = text_h + shot.height + 56
+        if y + block_h > page_h - margin and y > margin:
             pages.append(page)
             page, draw, y = new_page()
         flow(head_lines, head_font, 54, "#111111")
         flow(body_lines, body_font, 48, "#333333")
         y += 24
-        # Screenshot: fit remaining space, else new page; scale down
-        # only when it cannot fit a whole page either (portrait).
         avail = page_h - margin - y
-        if shot.height > avail:
-            if y > margin + 120:
-                pages.append(page)
-                page, draw, y = new_page()
-                avail = page_h - margin - y
-            if shot.height > avail > 0:
-                shot = shot.resize(
-                    (max(1, round(shot.width * avail / shot.height)),
-                     avail), Image.Resampling.LANCZOS)
+        if shot.height > avail > 0:
+            # Only reachable when text alone overflowed pages.
+            shot = shot.resize(
+                (max(1, round(shot.width * avail / shot.height)),
+                 avail), Image.Resampling.LANCZOS)
         page.paste(shot, (margin, y))
         draw.rectangle([margin, y, margin + shot.width - 1,
                         y + shot.height - 1], outline="#cccccc")
@@ -514,6 +538,27 @@ def load_sop(path: Path) -> dict:
         raise ValueError(
             f"no keyframes in {base}/frames (intermediates deleted? "
             "re-run rec2sop on the recording to regenerate them)")
+    # Pre-send redaction recorded in steps.json must survive
+    # offline export (R-01): newer runs already store masked
+    # frames/, but a legacy directory may still hold originals —
+    # merge the boxes into every step's solid_redactions so
+    # mask them either way (black on black is a no-op).
+    pre = data.get("pre_redaction")
+    boxes = pre.get("boxes") if isinstance(pre, dict) else None
+    if isinstance(boxes, list) and boxes:
+        valid = [b for b in boxes if isinstance(b, dict) and all(
+            isinstance(b.get(k), (int, float))
+            and not isinstance(b.get(k), bool)
+            for k in ("x", "y", "w", "h"))]
+        if valid:
+            for s in steps:
+                existing = s.get("solid_redactions")
+                merged = list(existing) if isinstance(
+                    existing, list) else []
+                for b in valid:
+                    if b not in merged:
+                        merged.append(dict(b))
+                s["solid_redactions"] = merged
     warnings = []
     declared = data.get("frames")
     if isinstance(declared, int) and declared != len(frames):

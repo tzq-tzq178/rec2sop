@@ -247,18 +247,32 @@ def extract_frames(video: Path, out_dir: Path, scene_threshold: float = 0.1,
         raise ValueError("scene_threshold must be between 0 and 1")
     if min_interval < 0:
         raise ValueError("min_interval must be >= 0")
-    out_dir.mkdir(parents=True, exist_ok=True)
-    for old in out_dir.glob("frame_*.jpg"):
-        old.unlink()
+    # Probe BEFORE touching out_dir, and extract into a staging
+    # subdir: a failed run (corrupt video, ffmpeg error) into a
+    # directory that already holds a good SOP must not clear its
+    # frames/ (F-02). Old frames are swapped out only once the new
+    # set is fully materialized.
     duration = probe_duration(video)
     if sample_interval is None:
         sample_interval = min(4.0, max(1.0, duration / (max_frames * 1.5)))
-    scene_dir = out_dir / "_scene"
-    sample_dir = out_dir / "_sample"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    import tempfile
+    staging = Path(tempfile.mkdtemp(prefix=".extracting-",
+                                     dir=out_dir))
+    try:
+        return _extract_into(video, out_dir, staging, scene_threshold,
+                             min_interval, max_frames, sample_interval)
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
+
+
+def _extract_into(video: Path, out_dir: Path, staging: Path,
+                  scene_threshold: float, min_interval: float,
+                  max_frames: int, sample_interval: float) -> list[Frame]:
+    scene_dir = staging / "_scene"
+    sample_dir = staging / "_sample"
     for d in (scene_dir, sample_dir):
         d.mkdir(exist_ok=True)
-        for old in d.glob("frame_*.jpg"):
-            old.unlink()
     scale = SCALE_FILTER
     # Time-gate scene selects to >=0.5s apart: bounds scene-frame
     # explosion on noisy/camera footage (threshold 0 would otherwise
@@ -292,14 +306,22 @@ def extract_frames(video: Path, out_dir: Path, scene_threshold: float = 0.1,
         key=lambda fr: fr.timestamp)
     frames = cap_frames(enforce_min_interval(dedup(merged), min_interval),
                         max_frames)
-    # materialize kept frames into out_dir with stable names
-    result: list[Frame] = []
+    if not frames:
+        raise RuntimeError("no frames extracted from video")
+    # Materialize kept frames in staging, then swap into out_dir:
+    # until this point a failure leaves the previous frames intact.
+    staged: list[Path] = []
     for i, fr in enumerate(frames, 1):
-        dest = out_dir / f"frame_{i:04d}.jpg"
+        dest = staging / f"frame_{i:04d}.jpg"
         shutil.copy(fr.path, dest)
-        result.append(Frame(dest, fr.timestamp, fr.source))
-    shutil.rmtree(scene_dir, ignore_errors=True)
-    shutil.rmtree(sample_dir, ignore_errors=True)
+        staged.append(dest)
+    for old in out_dir.glob("frame_*.jpg"):
+        old.unlink()
+    result: list[Frame] = []
+    for dest, fr in zip(staged, frames):
+        final = out_dir / dest.name
+        os.replace(dest, final)
+        result.append(Frame(final, fr.timestamp, fr.source))
     return result
 
 

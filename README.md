@@ -188,6 +188,8 @@ rec2sop export <sop-dir|steps.json|sop.md> [--format md|zip|html|pdf]
   `steps.json` wording first and the export honors it (edits to the
   rendered `.md` are not read back); `--template`/`--title`/`--lang`
   override the stored values. Deleted `frames/` = clean exit 2.
+  PDF export is page-as-image (rendered pages, text not selectable)
+  so CJK layout stays correct with zero extra dependencies.
 
 - `-o sop.md` writes that file plus `sop_screenshots/` beside it;
   `-o out-dir` writes `out-dir/sop.md` + `out-dir/screenshots/`.

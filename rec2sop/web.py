@@ -96,6 +96,10 @@ _jobs: dict[str, dict] = {}
 # cancelling deletes the temp dir with model_calls == 0.
 _previews: dict[str, dict] = {}
 _jobs_lock = threading.Lock()
+
+
+class PreviewConflict(Exception):
+    """Preview already claimed by a concurrent confirm (HTTP 409)."""
 _active_dirs: set[Path] = set()
 _active_dirs_lock = threading.Lock()
 # W01: dirs whose removal failed once; retried on later sweeps
@@ -507,12 +511,19 @@ def _evict_jobs(now: float | None = None) -> None:
 def _evict_previews(now: float | None = None) -> None:
     """Same TTL/cap discipline as jobs. Caller holds _jobs_lock."""
     now = time.time() if now is None else now
+    # A preview claimed by an in-flight confirm is never evicted:
+    # its dir is being turned into a job right now.
     expired = [pid for pid, p in _previews.items()
-               if now - p.get("created", now) > JOB_TTL_SECONDS]
+               if not p.get("confirming")
+               and now - p.get("created", now) > JOB_TTL_SECONDS]
     for pid in expired:
         _remove_job_dir(_previews.pop(pid)["dir"])
     while len(_previews) > MAX_JOBS:
-        oldest = min(_previews,
+        candidates = [pid for pid, p in _previews.items()
+                      if not p.get("confirming")]
+        if not candidates:
+            break
+        oldest = min(candidates,
                      key=lambda pid: _previews[pid].get("created", 0))
         _remove_job_dir(_previews.pop(oldest)["dir"])
 
@@ -761,8 +772,12 @@ def _confirm_preview(preview_id: str, payload) -> dict:
 
     Validation happens before the client is created, so a bad
     payload is a 400 with zero model calls and the preview stays
-    alive for correction. A generation failure also keeps the
-    preview (retry or cancel); success consumes it into a job.
+    alive for correction. The preview is then claimed atomically
+    (``confirming`` under the lock) before generation: a second
+    concurrent confirm gets 409 instead of a second job/model
+    call, and cancel/expiry cannot delete the dir mid-generation.
+    A generation failure releases the claim and keeps the preview
+    (retry or cancel); success consumes it into a job.
     """
     if not isinstance(payload, dict):
         raise ValueError("JSON body must be an object")
@@ -785,10 +800,23 @@ def _confirm_preview(preview_id: str, payload) -> dict:
         if not client.has_credentials():
             raise ValueError("no API key on server; enable mock mode "
                              "or set REC2SOP_API_KEY and restart")
-    gen = generate_from_prepared(
-        prepared, preview["dir"], client=client, lang=lang,
-        pre_redact_boxes=boxes, cue_texts=cue_texts,
-        ocr_texts=ocr_texts)
+    with _jobs_lock:
+        if _previews.get(preview_id) is not preview:
+            raise LookupError(
+                "preview not found (expired or cancelled?)")
+        if preview.get("confirming"):
+            raise PreviewConflict(
+                "preview is already being confirmed")
+        preview["confirming"] = True
+    try:
+        gen = generate_from_prepared(
+            prepared, preview["dir"], client=client, lang=lang,
+            pre_redact_boxes=boxes, cue_texts=cue_texts,
+            ocr_texts=ocr_texts)
+    except BaseException:
+        with _jobs_lock:
+            preview["confirming"] = False
+        raise
     with _jobs_lock:
         _previews.pop(preview_id, None)
     return _store_job(uuid.uuid4().hex[:16], preview["dir"], gen, lang,
@@ -1308,6 +1336,11 @@ class Handler(BaseHTTPRequestHandler):
             # Cancel a pre-send preview: temp dir (recording +
             # frames) removed, model was never called.
             with _jobs_lock:
+                current = _previews.get(m.group(1))
+                if current is not None and current.get("confirming"):
+                    return self._error(
+                        409, "preview is being confirmed; "
+                             "it can no longer be cancelled")
                 preview = _previews.pop(m.group(1), None)
             if not preview:
                 return self._error(
@@ -1456,6 +1489,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._error(400, "invalid JSON body")
                 try:
                     result = _confirm_preview(m.group(1), payload)
+                except PreviewConflict as e:
+                    return self._error(409, str(e))
                 except LookupError as e:
                     return self._error(404, str(e))
                 self._json(200, result)

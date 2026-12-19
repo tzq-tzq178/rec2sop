@@ -731,10 +731,12 @@ def generate_from_prepared(prepared: dict, work_dir: Path, client=None,
 
     ``pre_redact_boxes`` / ``cue_texts`` / ``ocr_texts`` are the
     user's preview edits; None keeps the prepared values. Boxes are
-    masked onto send copies (originals untouched, so a failed or
-    re-edited confirm can start over); the returned frames are the
-    masked copies, so screenshots/exports inherit the final masking
-    exactly like the one-shot path.
+    masked onto send copies (originals untouched while generation
+    can still fail, so a failed or re-edited confirm can start
+    over); on success the masked frames replace the originals in
+    ``frames/`` and the send/OCR copies are removed, so the output
+    directory that gets shared or re-exported holds no unmasked
+    original (R-01/F-03).
     """
     lang = normalize_lang(lang or prepared.get("lang", "zh"))
     work_dir.mkdir(parents=True, exist_ok=True)
@@ -909,6 +911,29 @@ def generate_from_prepared(prepared: dict, work_dir: Path, client=None,
             from .preflight import apply_pre_redaction
             pre_redacted += apply_pre_redaction(
                 [f.path for f in frames[sampled_frame_count:]], boxes)
+    # Success point for redaction: frames/ must hold exactly the
+    # final (masked) frame list, in order — offline export reads
+    # frames/ + steps.json, and sharing the directory must not
+    # leak unmasked originals. Send/OCR copies are removed either
+    # way (stale masked copies from an earlier edited confirm
+    # would otherwise outlive a boxes-removed confirm).
+    import shutil
+    if boxes:
+        frames_dir = work_dir / "frames"
+        frames_dir.mkdir(parents=True, exist_ok=True)
+        materialized = []
+        for i, f in enumerate(frames, 1):
+            dest = frames_dir / f"frame_{i:04d}.jpg"
+            if f.path.resolve() != dest.resolve():
+                shutil.copy(f.path, dest)
+            materialized.append(Frame(dest, f.timestamp, f.source))
+        frames = materialized
+        keep = {f.path.name for f in frames}
+        for stale in frames_dir.glob("frame_*.jpg"):
+            if stale.name not in keep:
+                stale.unlink()
+    for copies in ("send_frames", "ocr_frames"):
+        shutil.rmtree(work_dir / copies, ignore_errors=True)
     from .status import annotate_steps
     annotate_steps(steps, frame_count=len(frames),
                    frame_timestamps=[f.timestamp for f in frames],
@@ -971,7 +996,7 @@ def generate_steps(video: Path, work_dir: Path, client=None,
         lang=lang, chunk_frames=chunk_frames, plugin_dir=plugin_dir,
         refine_evidence=refine_evidence)
 
-def run(video: Path, out: Path, client=None, progress=None,
+def _run_once(video: Path, out: Path, client=None, progress=None,
         scene_threshold: float = 0.1,
         max_frames: int = 24, min_interval: float = 0.8,
         lang: str = "zh", use_ocr: bool = False,
@@ -1032,6 +1057,73 @@ def run(video: Path, out: Path, client=None, progress=None,
             "pre_redaction": gen.get("pre_redaction", {}),
             "text_redaction": gen.get("text_redaction", {}),
             "transcript_source": gen["transcript_source"]}
+
+
+def run(video: Path, out: Path, client=None, progress=None,
+        scene_threshold: float = 0.1,
+        max_frames: int = 24, min_interval: float = 0.8,
+        lang: str = "zh", use_ocr: bool = False,
+        annotate: bool = True, template: str | None = None,
+        title: str | None = None, subtitles: Path | None = None,
+        use_subtitles: bool = True, plugin_dir=None,
+        chunk_frames: int = 0, pre_redact_boxes=None,
+        redact_text: bool = True,
+        refine_evidence: bool = False) -> dict:
+    """``_run_once`` with rollback over an existing good output.
+
+    Re-running into a directory that already holds a SOP must not
+    destroy it when the new run fails (bad video, model error):
+    frames/, screenshots/, sop.md and steps.json are snapshotted
+    first and restored on failure (F-02). A first-time output has
+    nothing to protect and is left as-is for debugging.
+    """
+    import shutil
+    import tempfile
+    sop_path, shots_dir, work_dir = resolve_output(out)
+    targets = [work_dir / "frames", shots_dir, sop_path,
+               work_dir / "steps.json"]
+    kwargs = dict(client=client, progress=progress,
+                  scene_threshold=scene_threshold,
+                  max_frames=max_frames, min_interval=min_interval,
+                  lang=lang, use_ocr=use_ocr, annotate=annotate,
+                  template=template, title=title, subtitles=subtitles,
+                  use_subtitles=use_subtitles, plugin_dir=plugin_dir,
+                  chunk_frames=chunk_frames,
+                  pre_redact_boxes=pre_redact_boxes,
+                  redact_text=redact_text,
+                  refine_evidence=refine_evidence)
+    if not (sop_path.is_file() or (work_dir / "steps.json").is_file()):
+        return _run_once(video, out, **kwargs)
+    work_dir.mkdir(parents=True, exist_ok=True)
+    backup = Path(tempfile.mkdtemp(prefix=".rollback-", dir=work_dir))
+    saved: list[tuple[Path, Path | None]] = []
+    try:
+        for i, target in enumerate(targets):
+            if target.is_dir():
+                shutil.copytree(target, backup / str(i))
+                saved.append((target, backup / str(i)))
+            elif target.is_file():
+                shutil.copy2(target, backup / str(i))
+                saved.append((target, backup / str(i)))
+            else:
+                saved.append((target, None))
+        return _run_once(video, out, **kwargs)
+    except BaseException:
+        for target, copy in saved:
+            if target.is_dir():
+                shutil.rmtree(target, ignore_errors=True)
+            elif target.exists():
+                target.unlink()
+            if copy is None:
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if copy.is_dir():
+                shutil.copytree(copy, target)
+            else:
+                shutil.copy2(copy, target)
+        raise
+    finally:
+        shutil.rmtree(backup, ignore_errors=True)
 
 
 def render_markdown(video: Path, frames: list[Frame], steps: list[dict],
