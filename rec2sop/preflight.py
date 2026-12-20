@@ -295,24 +295,31 @@ def apply_pre_redaction(frame_paths, boxes: list[dict]) -> int:
 _ABS_PATH_RE = re.compile(
     r"(?<![\w.\-])(?:[A-Za-z]:[\\/]|\\\\|~/|/(?:[^\s/'\"<>\[\](){}]+/)+)"
     r"[^\s'\"<>\[\](){}]*")
-_MEDIA_NAME_RE = re.compile(
-    r"[^\s'\"<>/\\]+\.(?:mp4|mov|webm|mkv|avi|m4v|jpg|jpeg|png|srt|vtt)\b",
+# Relative directory part of a media path (fixtures\fake.mp4,
+# out/frames/step-01.jpg): the directories go, the basename the
+# user themselves typed stays -- BUG-02: replacing the filename
+# with a literal <file> left users unable to tell which input
+# failed. Absolute paths (above) still lose the basename too:
+# a recording's full location/name is not ours to echo.
+_REL_MEDIA_PATH_RE = re.compile(
+    r"(?<![\w.\-])(?:[^\s'\"<>/\\]+[/\\])+"
+    r"([^\s'\"<>/\\]+\.(?:mp4|mov|webm|mkv|avi|m4v|jpg|jpeg|png|srt|vtt))\b",
     re.IGNORECASE)
 
 
 def scrub_error_text(text) -> str:
     """Make an exception message safe for responses / CLI / logs.
 
-    Absolute paths, media filenames and sensitive-shaped values are
-    replaced with placeholders: an error must explain what failed
-    without echoing where the user's recording lives, what it is
-    called, or anything read out of it. Relative output names the
-    user themselves chose for a *successful* result are not errors
-    and are unaffected.
+    Absolute paths and sensitive-shaped values are replaced with
+    placeholders: an error must explain what failed without
+    echoing where the user's recording lives or anything read out
+    of it. A bare or relative media filename is kept (directories
+    stripped): the user typed that name themselves, and an error
+    that cannot name the failing file is useless (BUG-02).
     """
     msg = str(text)
     msg = _ABS_PATH_RE.sub("<path>", msg)
-    msg = _MEDIA_NAME_RE.sub("<file>", msg)
+    msg = _REL_MEDIA_PATH_RE.sub(r"\1", msg)
     masked, _ = redact_sensitive_texts([msg])
     msg = masked[0] if masked else msg
     return msg[:500]

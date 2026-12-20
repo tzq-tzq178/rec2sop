@@ -374,12 +374,16 @@ class TestDemoAndCanary(_ServerCase):
         self.assertEqual(_CountingReal.constructions, 0)
 
     def test_error_canary_scrubbed(self):
+        # BUG-02 policy: the error may name the user's own file
+        # (they typed it), but never its absolute path. The export
+        # and CLI checks below keep the canary fully scrubbed.
         status, body = self.req(
             "POST",
             f"/api/jobs?filename={CANARY}.mp4&mock=1",
             body=b"garbage", headers=self.legit())
         self.assertIn(status, (400, 500))
-        self.assertNotIn(CANARY.encode(), body)
+        self.assertIn(f"{CANARY}.mp4".encode(), body)
+        self.assertNotIn(b"<file>", body)
         jid, _ = self.seed_job()
         status, body = self.req(
             "POST", f"/api/jobs/{jid}/export",

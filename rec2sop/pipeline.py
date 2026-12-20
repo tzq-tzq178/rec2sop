@@ -945,7 +945,8 @@ def generate_from_prepared(prepared: dict, work_dir: Path, client=None,
         frame_timestamps=[f.timestamp for f in frames],
         transcript=[c.as_dict() for c in cues],
         ocr_texts=ocr_texts,
-        sampled_frame_count=sampled_frame_count)
+        sampled_frame_count=sampled_frame_count,
+        mock=bool(getattr(client, "is_mock", False)))
     if modules:
         warnings += notify_quality(modules, quality, context)
     return {"frames": frames, "steps": steps, "quality": quality,

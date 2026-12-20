@@ -104,7 +104,7 @@ class AuthHookClientTest(unittest.TestCase):
                    REC2SOP_AUTH_HOOK="fake_hook_client:inject")
         with mock.patch.dict(os.environ, env, clear=True):
             return VisionClient(
-                provider="custom",
+                provider="custom", model="test-model",
                 base_url=f"http://127.0.0.1:{self.port}/v1", **kw)
 
     def test_hook_injects_header_and_counts_as_credentials(self):
@@ -144,7 +144,7 @@ class AuthHookClientTest(unittest.TestCase):
                    REC2SOP_AUTH_HOOK="fake_hook_client:inject")
         with mock.patch.dict(os.environ, env, clear=True):
             with self.assertRaises(ValueError):
-                VisionClient(provider="custom",
+                VisionClient(provider="custom", model="test-model",
                              base_url="http://example.com/v1")
 
     def test_no_hook_no_key_no_credentials(self):

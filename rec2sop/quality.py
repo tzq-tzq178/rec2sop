@@ -63,7 +63,8 @@ def evaluate_quality(steps: list[dict], frame_count: int | None = None,
                      frame_timestamps: list[float] | None = None,
                      transcript: list[dict] | None = None,
                      ocr_texts: list[str] | None = None,
-                     sampled_frame_count: int | None = None) -> dict:
+                     sampled_frame_count: int | None = None,
+                     mock: bool = False) -> dict:
     """Return {score 0-100, grade, metrics, issues[], disclaimer}.
 
     Issues carry severity (error/warning/info), a stable code, the
@@ -203,6 +204,18 @@ def evaluate_quality(steps: list[dict], frame_count: int | None = None,
         add("warning", "duplicate_titles",
             f"{dupes} duplicate step title(s)")
 
+    # Duplicates by normalized detail: identical body text under
+    # distinct titles is placeholder/fabricated content (the mock
+    # demo scored 95/A this way). Empty details are thin_detail's
+    # job, not this check's.
+    details = Counter(_norm(s.get("detail", "")) for s in steps
+                      if _norm(s.get("detail", "")))
+    detail_dupes = sum(c - 1 for c in details.values() if c > 1)
+    if detail_dupes:
+        add("warning", "duplicate_details",
+            f"{detail_dupes} step(s) repeat another step's detail "
+            "verbatim — placeholder or copy-paste content")
+
     # Frame coverage: keyframes no step points at may hide a missed
     # action — but many frames legitimately merge into one step, so
     # this is info unless coverage is very low.
@@ -276,6 +289,7 @@ def evaluate_quality(steps: list[dict], frame_count: int | None = None,
     score -= min(10, 5 * vague)
     score -= min(8, 4 * long_title)
     score -= min(12, 6 * dupes)
+    score -= min(30, 6 * detail_dupes)
     score -= min(10, 5 * inversions)
     score -= min(10, 5 * (n - evidence_bound))
     score -= min(10, 5 * len(sensitive))
@@ -294,7 +308,9 @@ def evaluate_quality(steps: list[dict], frame_count: int | None = None,
         "evidence_bound": evidence_bound,
         "evidence_coverage": round(evidence_bound / n, 3),
         "empty_detail": empty_detail, "vague_steps": vague,
-        "duplicate_titles": dupes, "out_of_order": inversions,
+        "duplicate_titles": dupes,
+        "duplicate_details": detail_dupes,
+        "out_of_order": inversions,
         "max_time_gap_s": round(max_gap, 1),
         "transcript_cues": len(transcript or []),
         "sensitive_findings": sensitive,
@@ -347,6 +363,20 @@ def evaluate_quality(steps: list[dict], frame_count: int | None = None,
                          "label": "人工审校"},
         "sensitive_findings": sensitive,
     }
+    if mock:
+        # Placeholder steps must not carry a quality score/grade:
+        # the demo's 95/A read as content verification. Score 0
+        # also makes --min-quality (>0) reject mock output.
+        metrics["mock"] = True
+        metrics["dimensions"]["structure"] = {
+            "score": 0, "grade": "—", "label": "占位稿，不评分"}
+        report = _report(0, issues, metrics, steps)
+        report["grade"] = "—"
+        report["mock"] = True
+        report["disclaimer"] = (
+            "mock 占位稿，不评分：未调用视觉模型，步骤为占位文字，"
+            "不代表真实生成质量")
+        return report
     report = _report(score, issues, metrics, steps,
                      grade_cap=grade_cap)
     metrics["dimensions"]["structure"]["grade"] = report["grade"]
@@ -367,6 +397,7 @@ _CATEGORY = {
     "thin_detail": "object_action",
     "vague_wording": "object_action",
     "duplicate_titles": "object_action",
+    "duplicate_details": "object_action",
     "missing_evidence": "unsupported",
     "frame_out_of_range": "unsupported",
     "out_of_order": "screenshot",

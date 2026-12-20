@@ -45,6 +45,13 @@ from .i18n import normalize_lang, strings
 # they surface immediately with the endpoint's own message.
 RETRYABLE_STATUS = {408, 429, 500, 502, 503, 504}
 
+# Per-request timeout. 300s x 3 attempts meant a hung provider
+# could stall a run ~15 minutes in silence; urllib's blocking read
+# has no progress callback to heartbeat on, so the bound itself is
+# the fix. 120s is still generous for a multi-image vision call;
+# worst case is now ~6 minutes plus backoff.
+VISION_TIMEOUT_SECONDS = 120
+
 
 @dataclass(frozen=True)
 class Provider:
@@ -75,9 +82,11 @@ PROVIDERS: dict[str, Provider] = {
     "ollama": Provider(
         "ollama", "http://localhost:11434/v1", "qwen2.5-vl",
         needs_key=False),
-    "custom": Provider(
-        "custom", "https://dashscope.aliyuncs.com/compatible-mode/v1",
-        "qwen3-vl-plus"),
+    # No preset endpoint/model: custom means "the endpoint you
+    # configure". Defaulting to DashScope here silently sent frames
+    # to Bailian for users who thought they were on their own
+    # endpoint; VisionClient now errors when unconfigured.
+    "custom": Provider("custom", "", ""),
 }
 # Public choices (CLI --provider).
 PROVIDER_NAMES = tuple(PROVIDERS)
@@ -210,10 +219,13 @@ def privacy_notice(client, frame_count: int, *,
 class VisionClient:
     """One client, provider-shaped wire format.
 
-    Resolution order: explicit argument > REC2SOP_* env > provider
-    preset (endpoint/model) > provider-specific key env. So
-    ``--provider openai`` alone picks up OPENAI_API_KEY, while
-    REC2SOP_MODEL still overrides the preset model.
+    Resolution order: explicit argument > provider preset >
+    provider-specific key env. REC2SOP_* env (model/base_url/key)
+    applies only when no provider was explicitly chosen — or for
+    ``custom``, whose whole point is env configuration. An explicit
+    ``--provider ollama`` after exporting Bailian REC2SOP_* vars
+    (the README Quick start order) must stay local, not silently
+    send frames to DashScope on the exported key.
     """
 
     def __init__(self, model: str | None = None, base_url: str | None = None,
@@ -221,25 +233,36 @@ class VisionClient:
                  max_retries: int = 2):
         self.preset = resolve_provider(provider)
         self.provider = self.preset.name
+        # Explicit provider (CLI --provider) beats REC2SOP_* env;
+        # custom is configured *through* that env, so it keeps it.
+        use_env = provider is None or self.provider == "custom"
+        env_model = os.environ.get("REC2SOP_MODEL") if use_env else None
+        env_base = os.environ.get("REC2SOP_BASE_URL") if use_env else None
+        env_key = os.environ.get("REC2SOP_API_KEY", "") if use_env else ""
         # Strip copy-paste whitespace from every config value, and
         # reject a whitespace-only model here: it used to pass this
         # probe, extract frames, and only fail at the (paid) model
         # call with the endpoint's raw "provide a model" error.
-        self.model = (model or os.environ.get("REC2SOP_MODEL")
+        self.model = (model or env_model
                       or self.preset.default_model).strip()
+        self.base_url = (base_url or env_base
+                         or self.preset.base_url).strip().rstrip("/")
+        if self.provider == "custom" and not self.base_url:
+            raise ValueError(
+                "provider custom needs an endpoint: set "
+                "REC2SOP_BASE_URL (and REC2SOP_MODEL / "
+                "REC2SOP_API_KEY), or pass --base-url; refusing to "
+                "guess one")
         if not self.model:
             raise ValueError(
                 "model name is empty/whitespace; check --model / "
                 "REC2SOP_MODEL")
-        self.base_url = (base_url or os.environ.get("REC2SOP_BASE_URL")
-                         or self.preset.base_url).strip().rstrip("/")
         if any(c.isspace() or ord(c) < 0x20 for c in self.base_url):
             # Never echo the URL: it may carry credentials.
             raise ValueError(
                 "base URL must not contain whitespace or control "
                 "characters")
-        self.api_key = (api_key
-                        or os.environ.get("REC2SOP_API_KEY", "")).strip()
+        self.api_key = (api_key or env_key).strip()
         if not self.api_key:
             for env in self.preset.key_envs:
                 if os.environ.get(env, "").strip():
@@ -396,12 +419,26 @@ class VisionClient:
     # -- transport --------------------------------------------------------
     @staticmethod
     def _opener() -> urllib.request.OpenerDirector:
-        """Opener that strips credentials on cross-host redirects.
+        """Opener that strips credentials on cross-origin redirects.
 
-        urllib forwards Authorization/x-api-key across redirects by
-        default, so a compromised/misconfigured endpoint could 302
-        the key to a third party. Same-host redirects keep headers.
+        urllib forwards headers across redirects by default, so a
+        compromised/misconfigured endpoint could 302 the key (or a
+        cookie / auth-hook header) to a third party. Any change of
+        host, port, or an https->http downgrade counts as a new
+        origin: strip every credential-class header (name matches
+        auth/token/secret/key/cookie/credential), not just
+        Authorization/x-api-key. Same-origin redirects keep headers.
         """
+        def _origin(u):
+            port = u.port or (443 if u.scheme == "https" else 80)
+            return (u.scheme, (u.hostname or "").lower(), port)
+
+        def _credential_header(name: str) -> bool:
+            n = name.lower()
+            return any(word in n for word in (
+                "auth", "token", "secret", "cookie", "credential",
+                "api-key", "apikey"))
+
         class _StripAuth(urllib.request.HTTPRedirectHandler):
             def redirect_request(self, req, fp, code, msg, headers, newurl):
                 new = super().redirect_request(
@@ -410,11 +447,11 @@ class VisionClient:
                     from urllib.parse import urlparse
                     old_u, new_u = urlparse(req.full_url), \
                         urlparse(new.full_url)
-                    if new_u.hostname != old_u.hostname or (
-                            old_u.scheme == "https"
-                            and new_u.scheme != "https"):
+                    downgrade = old_u.scheme == "https" \
+                        and new_u.scheme != "https"
+                    if _origin(old_u) != _origin(new_u) or downgrade:
                         for h in list(new.headers):
-                            if h.lower() in ("authorization", "x-api-key"):
+                            if _credential_header(h):
                                 del new.headers[h]
                 return new
         return urllib.request.build_opener(_StripAuth)
@@ -429,7 +466,8 @@ class VisionClient:
             # and may return its own response reader; None means
             # default JSON parsing below.
             read_response = self.auth_hook(req)
-        with self._opener().open(req, timeout=300) as resp:
+        with self._opener().open(
+                req, timeout=VISION_TIMEOUT_SECONDS) as resp:
             if read_response is not None:
                 return read_response(resp)
             # Bound the body: a broken/hostile endpoint streaming
@@ -483,10 +521,27 @@ class VisionClient:
                             wait = min(60.0, delta)
                     except (TypeError, ValueError):
                         pass
-            except urllib.error.URLError as e:
+            except (urllib.error.URLError, ConnectionError,
+                    TimeoutError) as e:
+                # ConnectionResetError & friends are the most
+                # transient failure of all, yet used to escape as a
+                # bare "[Errno 104]" with no retry. Same treatment
+                # as URLError; final message names provider/host in
+                # plain words, never a raw errno.
                 if attempt >= self.max_retries:
+                    from urllib.parse import urlparse
+                    host = urlparse(url).hostname or "the endpoint"
+                    if isinstance(e, TimeoutError):
+                        what = "timed out"
+                    elif isinstance(e, ConnectionError):
+                        what = "connection was reset"
+                    else:
+                        what = self._scrub(str(e.reason))
                     raise RuntimeError(
-                        f"Cannot reach vision endpoint: {e.reason}") from e
+                        f"Cannot reach vision endpoint for provider "
+                        f"{self.provider} at {host} ({what}) after "
+                        f"{attempt + 1} attempts; check your network "
+                        f"and the provider status, then retry") from e
                 wait = min(30.0, 2.0 ** attempt * 2)
             attempt += 1
             time.sleep(wait)

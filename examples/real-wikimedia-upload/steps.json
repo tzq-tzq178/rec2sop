@@ -1,0 +1,494 @@
+{
+  "steps": [
+    {
+      "title": "打开Chrome浏览器并访问Google搜索页",
+      "detail": "点击桌面左上角的“Dev - Chrome”图标启动浏览器，新标签页加载后显示Google搜索主页。",
+      "frame_index": 3,
+      "raw_frame_index": 3,
+      "click": {
+        "x": 0.024,
+        "y": 0.167
+      },
+      "timestamp": 5.83,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 3,
+        "frame_id": "frame_0003",
+        "timestamp_s": 5.83,
+        "frame_source": "scene"
+      },
+      "status": "pending",
+      "status_reasons": [
+        "bound to keyframe; no checkable entity named, so nothing to verify locally"
+      ]
+    },
+    {
+      "title": "在Google搜索框输入并提交“wiki commons”",
+      "detail": "在地址栏/搜索框中输入“wiki commons”，从下拉建议中选择“Wikipedia Commons - commons.wikimedia.org/wiki/Main_Page”，回车跳转至搜索结果页。",
+      "frame_index": 5,
+      "raw_frame_index": 5,
+      "click": {
+        "x": 0.382,
+        "y": 0.115
+      },
+      "timestamp": 9.93,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 5,
+        "frame_id": "frame_0005",
+        "timestamp_s": 9.93,
+        "frame_source": "scene"
+      },
+      "status": "pending",
+      "status_reasons": [
+        "bound to keyframe; no OCR/subtitle evidence text to check entities against (enable --ocr or subtitles)"
+      ]
+    },
+    {
+      "title": "点击搜索结果进入Wikimedia Commons主页面",
+      "detail": "点击Google搜索结果中的“Wikimedia Commons”链接（URL为commons.wikimedia.org/wiki/Main_Page），进入Wikimedia Commons首页。",
+      "frame_index": 6,
+      "raw_frame_index": 6,
+      "click": {
+        "x": 0.158,
+        "y": 0.398
+      },
+      "timestamp": 16.59,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 6,
+        "frame_id": "frame_0006",
+        "timestamp_s": 16.59,
+        "frame_source": "sample"
+      },
+      "status": "pending",
+      "status_reasons": [
+        "bound to keyframe; no checkable entity named, so nothing to verify locally"
+      ]
+    },
+    {
+      "title": "点击右上角“Log in”按钮",
+      "detail": "在Wikimedia Commons首页右上角点击“Log in”按钮，跳转至登录页面。",
+      "frame_index": 7,
+      "raw_frame_index": 7,
+      "click": {
+        "x": 0.922,
+        "y": 0.135
+      },
+      "timestamp": 18.3,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 7,
+        "frame_id": "frame_0007",
+        "timestamp_s": 18.3,
+        "frame_source": "scene"
+      },
+      "status": "pending",
+      "status_reasons": [
+        "bound to keyframe; no checkable entity named, so nothing to verify locally"
+      ]
+    },
+    {
+      "title": "输入用户名并提交登录",
+      "detail": "在登录页的“Username”字段输入“Dev Jadiya”，密码字段留空（或已预填），点击蓝色“Log in”按钮；登录成功后跳转至Wikimedia Commons主页面，右上角显示用户名“Dev Jadiya”。",
+      "frame_index": 8,
+      "raw_frame_index": 8,
+      "click": {
+        "x": 0.124,
+        "y": 0.417
+      },
+      "timestamp": 26.3,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 8,
+        "frame_id": "frame_0008",
+        "timestamp_s": 26.3,
+        "frame_source": "scene"
+      },
+      "status": "pending",
+      "status_reasons": [
+        "bound to keyframe; no OCR/subtitle evidence text to check entities against (enable --ocr or subtitles)"
+      ]
+    },
+    {
+      "title": "点击左侧菜单“Upload file”进入上传向导",
+      "detail": "在Wikimedia Commons主页面左侧“Main menu”中点击“Upload file”链接，进入“Upload Wizard”页面。",
+      "frame_index": 9,
+      "raw_frame_index": 9,
+      "click": {
+        "x": 0.058,
+        "y": 0.571
+      },
+      "timestamp": 30.9,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 9,
+        "frame_id": "frame_0009",
+        "timestamp_s": 30.9,
+        "frame_source": "scene"
+      },
+      "status": "pending",
+      "status_reasons": [
+        "bound to keyframe; no checkable entity named, so nothing to verify locally"
+      ]
+    },
+    {
+      "title": "点击“Select media files to share”按钮触发文件选择器",
+      "detail": "在Upload Wizard页面中央点击蓝色按钮“Select media files to share”，弹出系统文件选择对话框。",
+      "frame_index": 10,
+      "raw_frame_index": 10,
+      "click": {
+        "x": 0.462,
+        "y": 0.505
+      },
+      "timestamp": 33.17,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 10,
+        "frame_id": "frame_0010",
+        "timestamp_s": 33.17,
+        "frame_source": "sample"
+      },
+      "status": "pending",
+      "status_reasons": [
+        "bound to keyframe; no OCR/subtitle evidence text to check entities against (enable --ocr or subtitles)"
+      ]
+    },
+    {
+      "title": "在文件选择器中选中图片文件并确认",
+      "detail": "在弹出的文件选择窗口中，导航至“Downloads > Flower images”目录，选中文件“IMG_20251006_100629.jpg”，点击“Open”按钮确认上传。",
+      "frame_index": 12,
+      "raw_frame_index": 12,
+      "click": {
+        "x": 0.494,
+        "y": 0.74
+      },
+      "timestamp": 38.47,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 12,
+        "frame_id": "frame_0012",
+        "timestamp_s": 38.47,
+        "frame_source": "scene"
+      },
+      "status": "pending",
+      "status_reasons": [
+        "bound to keyframe; no OCR/subtitle evidence text to check entities against (enable --ocr or subtitles)"
+      ]
+    },
+    {
+      "title": "在“Release rights”页选择原创声明",
+      "detail": "上传文件后进入“Release rights”步骤，勾选单选框“This work was created by me and anyone is free to use it.”，并勾选子项“This work is entirely created by me”。",
+      "frame_index": 13,
+      "raw_frame_index": 13,
+      "click": null,
+      "timestamp": 43.12,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 13,
+        "frame_id": "frame_0013",
+        "timestamp_s": 43.12,
+        "frame_source": "sample"
+      },
+      "status": "pending",
+      "status_reasons": [
+        "bound to keyframe; no OCR/subtitle evidence text to check entities against (enable --ocr or subtitles)"
+      ]
+    },
+    {
+      "title": "在“Describe”页填写标题与说明",
+      "detail": "进入“Describe”步骤：在“Title”输入框输入“Pink flower of Portulaca grandiflora.jpg”；在“Caption”输入框输入“Pink flower of Portulaca grandiflora”；语言保持“English”；勾选“Same as caption”；日期保留默认“2025-10-06 10:06:29”。",
+      "frame_index": 17,
+      "raw_frame_index": 17,
+      "click": null,
+      "timestamp": 69.66,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 17,
+        "frame_id": "frame_0017",
+        "timestamp_s": 69.66,
+        "frame_source": "sample"
+      },
+      "status": "pending",
+      "status_reasons": [
+        "bound to keyframe; no OCR/subtitle evidence text to check entities against (enable --ocr or subtitles)"
+      ]
+    },
+    {
+      "title": "在“Additional information”页添加分类",
+      "detail": "在“Category (optional)”输入框输入“portula”，从下拉列表中选择“Portulaca grandiflora PARENT CATEGORY”，再输入“pink flowers in ind”，选择“Pink flowers in India”，最终分类为“Portulaca grandiflora”和“Pink flowers in India”。",
+      "frame_index": 20,
+      "raw_frame_index": 20,
+      "click": null,
+      "timestamp": 96.19,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 20,
+        "frame_id": "frame_0020",
+        "timestamp_s": 96.19,
+        "frame_source": "sample"
+      },
+      "status": "pending",
+      "status_reasons": [
+        "bound to keyframe; no checkable entity named, so nothing to verify locally"
+      ]
+    },
+    {
+      "title": "点击“Publish files”完成上传",
+      "detail": "点击底部蓝色“Publish files”按钮，上传成功，页面显示绿色提示“Thanks for contributing to freely available media and knowledge worldwide.”，并提供嵌入代码与链接。",
+      "frame_index": 21,
+      "raw_frame_index": 21,
+      "click": {
+        "x": 0.718,
+        "y": 0.952
+      },
+      "timestamp": 106.14,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 21,
+        "frame_id": "frame_0021",
+        "timestamp_s": 106.14,
+        "frame_source": "sample"
+      },
+      "status": "pending",
+      "status_reasons": [
+        "bound to keyframe; no checkable entity named, so nothing to verify locally"
+      ]
+    },
+    {
+      "title": "查看上传成功的文件详情页",
+      "detail": "点击页面中“Go to wiki home page”旁的文件名链接“Pink flower of Portulaca grandiflora.jpg”，跳转至该文件的详情页，显示图片、尺寸（1,200 × 1,600 pixels）、文件大小（686 KB）及元数据。",
+      "frame_index": 23,
+      "raw_frame_index": 23,
+      "click": {
+        "x": 0.224,
+        "y": 0.658
+      },
+      "timestamp": 112.78,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 23,
+        "frame_id": "frame_0023",
+        "timestamp_s": 112.78,
+        "frame_source": "sample"
+      },
+      "status": "pending",
+      "status_reasons": [
+        "bound to keyframe; no checkable entity named, so nothing to verify locally"
+      ]
+    },
+    {
+      "title": "查看文件许可与历史信息",
+      "detail": "在文件详情页，滚动至下方“Licensing”区域，确认许可为“Creative Commons Attribution-Share Alike 4.0 International license”；继续向下查看“File history”表格，显示当前版本时间为“06:01, 6 October 2025”，用户为“Dev Jadiya”，操作为“Uploaded own work with UploadWizard”。",
+      "frame_index": 24,
+      "raw_frame_index": 24,
+      "click": {
+        "x": 0.56,
+        "y": 0.627
+      },
+      "timestamp": 116.09,
+      "evidence": {
+        "kind": "keyframe",
+        "frame_index": 24,
+        "frame_id": "frame_0024",
+        "timestamp_s": 116.09,
+        "frame_source": "sample"
+      },
+      "status": "pending",
+      "status_reasons": [
+        "bound to keyframe; no OCR/subtitle evidence text to check entities against (enable --ocr or subtitles)"
+      ]
+    }
+  ],
+  "frames": 24,
+  "lang": "zh",
+  "title": "如何上传图片到 Wikimedia Commons",
+  "source": "tutorial.webm",
+  "frame_timestamps": [
+    0.0,
+    3.23,
+    5.83,
+    6.63,
+    9.93,
+    16.59,
+    18.3,
+    26.3,
+    30.9,
+    33.17,
+    35.7,
+    38.47,
+    43.12,
+    53.07,
+    59.71,
+    61.87,
+    69.66,
+    76.29,
+    86.24,
+    96.19,
+    106.14,
+    110.63,
+    112.78,
+    116.09
+  ],
+  "usage": {
+    "prompt_tokens": 22492,
+    "completion_tokens": 1518,
+    "total_tokens": 24010,
+    "completion_tokens_details": {
+      "text_tokens": 1518
+    },
+    "prompt_tokens_details": {
+      "image_tokens": 21168,
+      "text_tokens": 1324,
+      "cached_tokens": 0
+    }
+  },
+  "model_calls": 1,
+  "mock_calls": 0,
+  "transcript": [],
+  "transcript_source": null,
+  "quality": {
+    "score": 100,
+    "grade": "A",
+    "metrics": {
+      "steps": 14,
+      "frames": 24,
+      "frame_coverage": 0.583,
+      "click_markers": 11,
+      "click_ratio": 0.786,
+      "evidence_bound": 14,
+      "evidence_coverage": 1.0,
+      "empty_detail": 0,
+      "vague_steps": 0,
+      "duplicate_titles": 0,
+      "out_of_order": 0,
+      "max_time_gap_s": 26.5,
+      "transcript_cues": 0,
+      "sensitive_findings": [],
+      "missing_result_steps": 0,
+      "action_steps_without_click": 3,
+      "step_status": {
+        "verified": {
+          "label": "已验证",
+          "count": 0
+        },
+        "pending": {
+          "label": "待确认",
+          "count": 14
+        },
+        "conflict": {
+          "label": "有冲突",
+          "count": 0
+        },
+        "unsupported": {
+          "label": "无依据",
+          "count": 0
+        }
+      },
+      "evidence_grade_cap": null,
+      "dimensions": {
+        "structure": {
+          "score": 100,
+          "grade": "A",
+          "label": "结构检查"
+        },
+        "content": {
+          "verified": 0,
+          "pending": 14,
+          "conflict": 0,
+          "unsupported": 0,
+          "label": "内容核对（机器四态）",
+          "evidence_bound": 14,
+          "total": 14
+        },
+        "human_review": {
+          "reviewed": 0,
+          "total": 14,
+          "label": "人工审校"
+        },
+        "sensitive_findings": []
+      }
+    },
+    "issues": [
+      {
+        "severity": "info",
+        "code": "frame_coverage",
+        "step": null,
+        "message": "14/24 keyframes referenced (merged scrolling/typing is normal)"
+      },
+      {
+        "severity": "info",
+        "code": "missing_click_markers",
+        "step": null,
+        "message": "3 个动作步骤没有点击标记（点击/输入/选择类步骤应带标记）"
+      }
+    ],
+    "step_status": {
+      "verified": {
+        "label": "已验证",
+        "count": 0
+      },
+      "pending": {
+        "label": "待确认",
+        "count": 14
+      },
+      "conflict": {
+        "label": "有冲突",
+        "count": 0
+      },
+      "unsupported": {
+        "label": "无依据",
+        "count": 0
+      }
+    },
+    "error_categories": {
+      "omission": {
+        "label": "漏步",
+        "count": 1,
+        "codes": [
+          "frame_coverage"
+        ]
+      },
+      "object_action": {
+        "label": "对象/动作含糊",
+        "count": 0,
+        "codes": []
+      },
+      "unsupported": {
+        "label": "无证据",
+        "count": 0,
+        "codes": []
+      },
+      "screenshot": {
+        "label": "截图错配",
+        "count": 1,
+        "codes": [
+          "missing_click_markers"
+        ]
+      },
+      "sensitive": {
+        "label": "敏感漏遮",
+        "count": 0,
+        "codes": []
+      }
+    },
+    "disclaimer": "structural self-check only; it cannot verify that steps match the recording"
+  },
+  "preflight": {
+    "has_audio": true,
+    "width": 1920,
+    "height": 1080,
+    "fps": 30.0,
+    "duration_s": 119.41
+  },
+  "pre_redaction": {
+    "boxes": [],
+    "frames_masked": 0
+  },
+  "text_redaction": {
+    "enabled": true,
+    "findings": [],
+    "total": 0
+  },
+  "sensitive_findings": []
+}

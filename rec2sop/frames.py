@@ -27,6 +27,24 @@ def probe_duration(video: Path) -> float:
     """
     if shutil.which("ffprobe") is None:
         raise RuntimeError("ffprobe not found in PATH; install ffmpeg first")
+    # Pure-audio files (an .m4a renamed .mp4, a voice memo) probe a
+    # perfectly good duration and used to die at extraction with
+    # ffmpeg's raw "Output file does not contain any stream". Name
+    # the real problem up front. A probe failure here is not fatal:
+    # fall through to the duration check, which reports corruption.
+    try:
+        streams = subprocess.run(
+            ["ffprobe", "-v", "error", "-select_streams", "v",
+             "-show_entries", "stream=index", "-of", "csv=p=0",
+             str(video)],
+            capture_output=True, text=True, timeout=60)
+        if streams.returncode == 0 and not streams.stdout.strip():
+            raise RuntimeError(
+                f"{video.name} has no video stream （无视频流，"
+                "疑似纯音频文件）: rec2sop needs a screen recording "
+                "with picture, not audio only")
+    except (OSError, subprocess.TimeoutExpired):
+        pass
     try:
         out = subprocess.run(
             ["ffprobe", "-v", "error", "-show_entries", "format=duration",
@@ -228,6 +246,57 @@ def extract_window_frames(video: Path, center_s: float, out_dir: Path,
             if start + i * step_s <= center_s + window_s + 1e-6]
 
 
+def _sampling_plan(duration: float, max_frames: int,
+                   sample_interval: float | None) -> tuple[float, float]:
+    """(sample_interval, scene_gate) capped at extraction time.
+
+    The old interval was clamped to <=4 s, so a 1-hour recording
+    sampled ~900 frames (and the 0.5 s scene gate allowed ~7200)
+    onto disk before ``cap_frames`` trimmed to ``max_frames`` after
+    dedup. Both branches now scale with duration: samples stay
+    within ~1.5x the cap, scene selects within ~4x, however long
+    the recording. Short recordings keep the tuned defaults
+    (1 s sampling, 0.5 s scene gate). An explicit caller interval
+    is honoured as a floor on density only up to the same cap.
+    """
+    cap_interval = duration / (max_frames * 1.5) if duration > 0 else 1.0
+    if sample_interval is None:
+        interval = max(1.0, cap_interval)
+    else:
+        interval = max(sample_interval, cap_interval)
+    gate = max(0.5, duration / (max_frames * 4)) if duration > 0 else 0.5
+    return interval, gate
+
+
+# Mean luminance (0-255) below this on every kept frame = blank
+# recording. 8/255 is well under any real dark-mode UI (which sits
+# at 30+) while catching pure-black / failed-capture footage.
+_BLACK_MEAN_MAX = 8.0
+
+
+def _assert_not_blank(frames: list[Frame], video: Path) -> None:
+    """Reject all-black footage before it reaches a paid model call.
+
+    A black/static capture used to sail through extraction and burn
+    a vision call to produce one meaningless step. Only fires when
+    EVERY kept frame is near-black, so a recording that starts on
+    a black splash screen and then shows UI is untouched.
+    """
+    for fr in frames:
+        try:
+            with Image.open(fr.path) as img:
+                px = img.convert("L").resize((32, 32)).tobytes()
+        except OSError:
+            return  # unreadable frame: let later stages report it
+        if sum(px) / len(px) > _BLACK_MEAN_MAX:
+            return
+    raise RuntimeError(
+        f"{video.name} appears blank/black （纯黑/无画面）: every "
+        "extracted frame is near-black, so there is no UI to turn "
+        "into steps. Check the recording actually captured the "
+        "screen, then re-record")
+
+
 def extract_frames(video: Path, out_dir: Path, scene_threshold: float = 0.1,
                    min_interval: float = 0.8, max_frames: int = 24,
                    sample_interval: float | None = None) -> list[Frame]:
@@ -253,33 +322,37 @@ def extract_frames(video: Path, out_dir: Path, scene_threshold: float = 0.1,
     # frames/ (F-02). Old frames are swapped out only once the new
     # set is fully materialized.
     duration = probe_duration(video)
-    if sample_interval is None:
-        sample_interval = min(4.0, max(1.0, duration / (max_frames * 1.5)))
+    sample_interval, scene_gate = _sampling_plan(
+        duration, max_frames, sample_interval)
     out_dir.mkdir(parents=True, exist_ok=True)
     import tempfile
     staging = Path(tempfile.mkdtemp(prefix=".extracting-",
                                      dir=out_dir))
     try:
         return _extract_into(video, out_dir, staging, scene_threshold,
-                             min_interval, max_frames, sample_interval)
+                             min_interval, max_frames, sample_interval,
+                             scene_gate)
     finally:
         shutil.rmtree(staging, ignore_errors=True)
 
 
 def _extract_into(video: Path, out_dir: Path, staging: Path,
                   scene_threshold: float, min_interval: float,
-                  max_frames: int, sample_interval: float) -> list[Frame]:
+                  max_frames: int, sample_interval: float,
+                  scene_gate: float = 0.5) -> list[Frame]:
     scene_dir = staging / "_scene"
     sample_dir = staging / "_sample"
     for d in (scene_dir, sample_dir):
         d.mkdir(exist_ok=True)
     scale = SCALE_FILTER
-    # Time-gate scene selects to >=0.5s apart: bounds scene-frame
+    # Time-gate scene selects apart (0.5s on short recordings,
+    # scaled up by _sampling_plan on long ones): bounds scene-frame
     # explosion on noisy/camera footage (threshold 0 would otherwise
     # emit every frame to disk and into dedup hashing) without the
     # frame duplication an fps filter would introduce.
     vf = (f"select='(eq(n,0)+gt(scene,{scene_threshold}))"
-          f"*(isnan(prev_selected_t)+gte(t-prev_selected_t,0.5))',"
+          f"*(isnan(prev_selected_t)+gte(t-prev_selected_t,"
+          f"{scene_gate:.3f}))',"
           f"{scale}")
     sample_vf = f"fps=1/{sample_interval:.3f},{scale}"
     split = _extract_split(video, vf, sample_vf, scene_dir, sample_dir)
@@ -308,6 +381,7 @@ def _extract_into(video: Path, out_dir: Path, staging: Path,
                         max_frames)
     if not frames:
         raise RuntimeError("no frames extracted from video")
+    _assert_not_blank(frames, video)
     # Materialize kept frames in staging, then swap into out_dir:
     # until this point a failure leaves the previous frames intact.
     staged: list[Path] = []

@@ -256,9 +256,9 @@ def _check_provider(provider: str | None) -> list[Check]:
             env for env in ("REC2SOP_BASE_URL", "REC2SOP_MODEL")
             if not os.environ.get(env))
         provider_check = Check(
-            "provider", "warn",
-            f"{detail} -- custom without {missing} falls back to "
-            "the bailian preset values",
+            "provider", "fail",
+            f"{detail} -- custom without {missing} is not "
+            "configured (no fallback; runs will refuse)",
             f"set {missing} to your endpoint / vision model")
     else:
         provider_check = Check("provider", "ok", detail)

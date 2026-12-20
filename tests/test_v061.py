@@ -129,9 +129,9 @@ class VisionSecurityTest(unittest.TestCase):
                          api_key="sk-test")
         # loopback http (Ollama) and https stay fine
         VisionClient(provider="ollama")
-        VisionClient(provider="custom",
+        VisionClient(provider="custom", model="m",
                      base_url="https://example.com/v1", api_key="sk-test")
-        VisionClient(provider="custom",
+        VisionClient(provider="custom", model="m",
                      base_url="http://127.0.0.1:9999/v1", api_key="sk-test")
         with self.assertRaises(ValueError):
             VisionClient(provider="custom", base_url="ftp://example.com")

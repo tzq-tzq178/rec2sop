@@ -21,6 +21,10 @@ numbered ring marker showing exactly where to click.
 
 ![rec2sop demo: recording on the left, SOP being built on the right](assets/demo.gif)
 
+**Real example (not simulated):** a CC0 tutorial recording (uploading an image to Wikimedia Commons, 119s) turned into a 14-step Chinese SOP by qwen3-vl-plus in ~35s, raw output unedited — [examples/real-wikimedia-upload/](examples/real-wikimedia-upload/)
+
+![Real generated SOP step with click marker](examples/real-wikimedia-upload/screenshots/step-06.jpg)
+
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Python](https://img.shields.io/badge/python-%3E%3D3.10-blue.svg)
 
@@ -335,9 +339,16 @@ above is a token-overlap ceiling on six scripted captures — not a
 real-user accuracy claim — with one disclosed wrong-object step and
 screenshot match at 93% after evidence rebinding (83% before;
 remaining misses are still early-biased). Not yet
-verified: human recordings with cursor trails/animations/
-notifications (zero so far), long (>3min) or multi-window flows,
-non-bailian providers live, OCR path, Windows.
+verified: our own human recordings with cursor trails/animations/
+notifications (public-tutorial blind test below is the closest proxy),
+long (>3min) or multi-window flows, non-bailian providers live, OCR
+path. (Demo/export chain verified on Windows + Linux; real-model
+generation on Windows human recordings is not yet verified.)
+Human blind test (5 public tutorial clips, 38 gold steps): latest
+rerun recall 45% (17/38), precision 47% (17/36), roughly 5-6 edits
+per recording — this is the real-world number; scripted-corpus
+figures above are a ceiling, and the scripted guard has since
+measured 26/29 recall. See `docs/BENCHMARKS.md`.
 Always review generated steps in the web UI before publishing — the
 model can add a plausible-but-wrong step or misread a label, which is
 exactly why editing is built in.

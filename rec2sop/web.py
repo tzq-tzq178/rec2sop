@@ -87,6 +87,12 @@ _heartbeat_stop = threading.Event()
 # endpoints spend model quota, so they are tighter than export etc.
 RATE_CREATION_PER_MIN = 30
 RATE_SENSITIVE_PER_MIN = 240
+# Failed token guesses (any method, GET included): beyond loopback
+# the token is the only lock, so brute force gets its own bucket.
+RATE_AUTH_FAIL_PER_MIN = 30
+# Minimum token length for non-loopback binds; "--api-token x" on a
+# LAN was guessable in seconds.
+MIN_API_TOKEN_LENGTH = 16
 MAX_CONCURRENT_CREATIONS = 2
 REQUEST_TIMEOUT_SECONDS = 120
 
@@ -108,6 +114,55 @@ _pending_removals: set[Path] = set()
 _rate_hits: dict[tuple[str, str], deque] = {}
 _rate_lock = threading.Lock()
 _creation_semaphore = threading.BoundedSemaphore(MAX_CONCURRENT_CREATIONS)
+# BUG-01 (Windows): a just-uploaded file in %TEMP% can be briefly
+# locked by antivirus/indexer scanning, so the first ffprobe sees
+# an unreadable/empty file and reports "cannot read ... as a
+# video" for a perfectly good recording (Linux never reproduces).
+# Retry that one probe-stage error a couple of times before
+# failing; it happens before any model call, so retrying is free.
+# WKBD Windows retest 2026-12-21: lock outlived (0.3, 1.0);
+# widen to ~7.5s total before giving up.
+_CANNOT_READ_RETRY_DELAYS = (0.5, 1.0, 2.0, 4.0)
+_CANNOT_READ_RE = re.compile(r"cannot read .* as a video")
+
+
+def _retry_cannot_read(fn, source: str, internal: str):
+    """Run ``fn``; retry transient cannot-read, rename in errors.
+
+    The upload lives on disk as ``input<ext>``; errors must name
+    the user's file (BUG-02), not the internal temp name.
+    """
+    delays = list(_CANNOT_READ_RETRY_DELAYS)
+    while True:
+        try:
+            return fn()
+        except (RuntimeError, ValueError) as e:
+            if not _CANNOT_READ_RE.search(str(e)):
+                raise
+            if not delays:
+                name = _source_name(source)
+                if name and internal and internal != name:
+                    raise type(e)(
+                        str(e).replace(internal, name)) from e
+                raise
+            delay = delays.pop(0)
+            print(f"warning: transient cannot-read for upload "
+                  f"({source}); retrying in {delay}s",
+                  file=sys.stderr)
+            time.sleep(delay)
+
+
+def _discard_state_for_dir(work: Path) -> None:
+    """Drop any job/preview entries pointing at ``work``.
+
+    Failure isolation (BUG-01): a failed creation must leave no
+    half-registered state behind for later requests to trip over.
+    """
+    with _jobs_lock:
+        for store in (_jobs, _previews):
+            for key in [k for k, v in store.items()
+                        if v.get("dir") == work]:
+                store.pop(key, None)
 # Bounded server-side record of CSRF rejections (endpoint + reason
 # only, never headers/bodies): no-cors responses are opaque in the
 # browser, so this log + model-call counts are the rejection proof.
@@ -210,11 +265,21 @@ def _remove_job_dir(work) -> bool:
     work = Path(work)
     with _active_dirs_lock:
         _active_dirs.discard(work)
-    try:
-        shutil.rmtree(work)
-    except FileNotFoundError:
-        pass
-    except OSError:  # no paths in logs, ever
+    # Windows: a just-exited ffmpeg/ffprobe or an AV scan can hold
+    # a file in the tree for a moment; retry briefly before giving
+    # up to _pending_removals (BUG-01 cleanup hardening).
+    for delay in (0, 0.1, 0.3):
+        if delay:
+            time.sleep(delay)
+        try:
+            shutil.rmtree(work)
+            break
+        except FileNotFoundError:
+            break
+        except OSError:  # no paths in logs, ever
+            if not work.exists():
+                break
+    else:
         print("warning: could not fully remove a temporary job "
               "directory", file=sys.stderr)
     if work.exists():
@@ -227,9 +292,17 @@ def _remove_job_dir(work) -> bool:
 
 
 def _retry_pending_removals() -> int:
-    """Retry previously failed removals; returns how many cleared."""
+    """Retry previously failed removals; returns how many cleared.
+
+    A pending path that is back in _active_dirs is a live job dir
+    (temp-name reuse after the original was finally removed):
+    never delete it out from under its job (BUG-01 pollution
+    vector); just forget the stale pending entry.
+    """
     with _active_dirs_lock:
-        pending = list(_pending_removals)
+        pending = [d for d in _pending_removals
+                   if d not in _active_dirs]
+        _pending_removals.intersection_update(pending)
     return sum(1 for d in pending if _remove_job_dir(d))
 
 
@@ -618,9 +691,13 @@ def _create_job(video: Path, work: Path, filename: str, mock: bool,
             if not client.has_credentials():
                 raise ValueError("no API key on server; enable mock mode "
                                  "or set REC2SOP_API_KEY and restart")
-        gen = generate_steps(video, work, client=client, lang=lang,
-                             pre_redact_boxes=pre_redact_boxes)
+        gen = _retry_cannot_read(
+            lambda: generate_steps(
+                video, work, client=client, lang=lang,
+                pre_redact_boxes=pre_redact_boxes),
+            filename, video.name)
     except Exception:
+        _discard_state_for_dir(work)
         _remove_job_dir(work)
         raise
     return _store_job(job_id, work, gen, lang, source=filename)
@@ -714,10 +791,13 @@ def _create_preview(video: Path, work: Path, filename: str,
                              "or set REC2SOP_API_KEY and restart")
     preview_id = uuid.uuid4().hex[:16]
     try:
-        prepared = prepare_send(
-            video, work, lang=lang,
-            pre_redact_boxes=pre_redact_boxes)
+        prepared = _retry_cannot_read(
+            lambda: prepare_send(
+                video, work, lang=lang,
+                pre_redact_boxes=pre_redact_boxes),
+            filename, video.name)
     except Exception:
+        _discard_state_for_dir(work)
         _remove_job_dir(work)
         raise
     _touch_owner(work)
@@ -847,6 +927,15 @@ def _save_upload(handler, filename: str) -> tuple[Path, Path] | None:
                 break
             fh.write(chunk)
             remaining -= len(chunk)
+        fh.flush()
+        # Windows: make the bytes durable/visible before ffprobe
+        # opens the file in a child process (BUG-01).
+        os.fsync(fh.fileno())
+    if remaining == 0:
+        try:
+            remaining = length - video.stat().st_size
+        except OSError:
+            remaining = length
     if remaining > 0:
         # Client disconnected mid-upload: a truncated recording
         # would fail later with a confusing ffmpeg error (or worse,
@@ -1144,6 +1233,13 @@ class Handler(BaseHTTPRequestHandler):
         if sensitive and not self._csrf_ok(parsed):
             return False
         if not self._authorized(parsed):
+            client = self.client_address[0] if self.client_address \
+                else "unknown"
+            if not _rate_ok("auth-fail", client,
+                            RATE_AUTH_FAIL_PER_MIN):
+                self._error(429, "too many failed token attempts; "
+                                 "retry in a minute")
+                return False
             self._error(401, "missing or wrong API token "
                              "(Authorization: Bearer <token>)")
             return False
@@ -1261,6 +1357,10 @@ class Handler(BaseHTTPRequestHandler):
                         "style-src 'unsafe-inline'; "
                         "script-src 'unsafe-inline'; connect-src 'self'; "
                         "frame-ancestors 'none'; base-uri 'none'"})
+        elif path == "/favicon.ico":
+            # Browsers ask on every load; a 404 here is console
+            # noise that looks like a broken page (WKBD BUG-09).
+            self._send(204, b"", "image/x-icon")
         elif path == "/api/health":
             from . import __version__
             self._json(200, {"ok": True, "version": __version__,
@@ -1386,7 +1486,9 @@ class Handler(BaseHTTPRequestHandler):
         creation = path in ("/api/jobs", "/api/demo", "/api/preview",
                             "/api/demo/preview") or bool(re.fullmatch(
                                 r"/api/previews/[0-9a-f]+/confirm", path))
-        if creation and not _creation_semaphore.acquire(blocking=False):
+        acquired = creation and _creation_semaphore.acquire(
+            blocking=False)
+        if creation and not acquired:
             return self._error(
                 429, f"too many concurrent creations "
                      f"(max {MAX_CONCURRENT_CREATIONS}); retry shortly")
@@ -1582,7 +1684,10 @@ class Handler(BaseHTTPRequestHandler):
                     leased["in_use"] = max(
                         0, leased.get("in_use", 1) - 1)
                 self._leased_job = None
-            if creation:
+            if acquired:
+                # Release exactly what this request acquired: a
+                # failed creation must never drain (or over-fill)
+                # the shared semaphore for later requests.
                 _creation_semaphore.release()
 
 
@@ -1600,22 +1705,40 @@ def _make_server(host: str, port: int) -> ThreadingHTTPServer:
     return httpd
 
 
+def _non_loopback_warning(host: str) -> str:
+    return (f"warning: binding {host} beyond localhost over plain "
+            f"HTTP -- traffic (including your API token and "
+            f"recordings) is not encrypted and anyone on the network "
+            f"can try to reach this server. Prefer 127.0.0.1, or put "
+            f"it behind a TLS reverse proxy / VPN.")
+
+
 def serve(host: str = "127.0.0.1", port: int = 8765,
           force_mock: bool = False, api_token: str | None = None,
           cors_origin: str | None = None,
           open_browser: bool = False) -> int:
     global _force_mock, _api_token, _cors_origin, _bind_host
-    _bind_host = host
-    _force_mock = force_mock
-    _api_token = api_token or os.environ.get("REC2SOP_SERVE_TOKEN") or None
-    _cors_origin = cors_origin or os.environ.get("REC2SOP_CORS_ORIGIN")
-    if not _is_loopback_hostname(host) and not _api_token:
+    token = api_token or os.environ.get('REC2SOP_SERVE_TOKEN')
+    if not _is_loopback_hostname(host) and not token:
         # Fail closed: a non-loopback bind without a token would let
         # the whole network spend the owner's vision budget.
         print("error: refusing to bind beyond localhost without "
               "--api-token (or REC2SOP_SERVE_TOKEN); set a token or "
               "bind 127.0.0.1", file=sys.stderr)
         return 2
+    if not _is_loopback_hostname(host) and token \
+            and len(token) < MIN_API_TOKEN_LENGTH:
+        print(f"error: --api-token is too short for a non-loopback "
+              f"bind (minimum {MIN_API_TOKEN_LENGTH} characters); "
+              f"use a long random token or bind 127.0.0.1",
+              file=sys.stderr)
+        return 2
+    _bind_host = host
+    _force_mock = force_mock
+    _api_token = api_token or os.environ.get("REC2SOP_SERVE_TOKEN") or None
+    _cors_origin = cors_origin or os.environ.get("REC2SOP_CORS_ORIGIN")
+    if not _is_loopback_hostname(host):
+        print(_non_loopback_warning(host), file=sys.stderr)
     try:
         probe = VisionClient()
     except ValueError as e:
@@ -1684,6 +1807,7 @@ INDEX_HTML = r"""<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%232563eb'/%3E%3Cpath d='M5 4h6M5 8h6M5 12h4' stroke='white' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <title>rec2sop — 录屏转 SOP</title>
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--ink:#1a1a1a;--muted:#667;--line:#e2e4e9;

@@ -11,6 +11,10 @@ Markdown / HTML / PDF。截图带编号红圈，标明点哪里。
 
 ![rec2sop 演示：左边录屏，右边生成 SOP](assets/demo.gif)
 
+**真实示例（非模拟）**：一段 CC0 教学录屏（上传图片到 Wikimedia Commons，119 秒）经 qwen3-vl-plus 约 35 秒生成 14 步中文 SOP，原始输出未润色——[examples/real-wikimedia-upload/](examples/real-wikimedia-upload/)
+
+![真实生成的 SOP 步骤与点击标记](examples/real-wikimedia-upload/screenshots/step-06.jpg)
+
 **v0.8.1 Preview（种子版）**——早期用户版，不是 1.0。零 key demo 与
 导出链已在 Windows + Linux 验证；真实模型生成仍为实验性，步骤质量
 还没到「不用看就信」的程度——人类盲测里每段录屏约需改 5–6 处。
@@ -20,7 +24,7 @@ Markdown / HTML / PDF。截图带编号红圈，标明点哪里。
 ## 定位与首发范围（冻结）
 
 只打一个钉子：**一段操作录屏 → 可执行的中文 SOP**（后台配置、软件
-操作、排查步骤），不是视频摘要/会议纪要。AI 出约 80% 初稿，人在
+操作、排查步骤），不是视频摘要/会议纪要。AI 先出初稿，人在
 本地 Web 编辑器几分钟改完，每步可追溯到关键帧与时间戳。核心路径：
 CLI 一条命令 + 本地 Web 拖拽编辑 + 导出 MD/HTML/PDF + 点击标记 +
 打码 + BYOK 模型。插件/API 服务/桌面壳/浏览器扩展/批量为实验性
@@ -93,8 +97,9 @@ rec2sop export sop-out   # 已有 SOP 离线再导出 HTML（--format pdf/zip/md
 - 其他：旁白字幕融合（.srt/.vtt）、文档模板、批量转 SOP 库、
   0–100 质量自检（`rec2sop check` 离线复评）、点击标记。
 - 人类盲测（5 段公开教程剪辑、38 个 gold 步骤）：最新复跑召回
-  58%、精确率 58%（38 步生成），每段约需人工改 5–6 处；这才是
-  真实使用口径，上面的脚本语料数字只是上限。
+  45%（17/38）、精确率 47%（17/36），每段约需人工改 5–6 处；
+  这才是真实使用口径，上面的脚本语料数字只是上限（脚本 guard
+  后续复跑为 26/29）。详见 `docs/BENCHMARKS.md`。
 - 未验证：真实长录屏、百炼外 provider 实跑。GitHub CI 已随
   首次推送启用（Linux/Windows 测试矩阵 + gitleaks 扫描）。召回 100% 是六段脚本化语料上
   词重叠口径的上限，不是真实用户准确率；截图匹配改绑后 93%

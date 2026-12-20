@@ -2,6 +2,10 @@
 from __future__ import annotations
 import argparse
 import json
+import os
+import shutil
+import stat
+import subprocess
 import sys
 from pathlib import Path
 
@@ -121,7 +125,98 @@ def _output_problem(out: Path, lang: str, *,
                 f"output path unusable: {target} exists and is a "
                 f"directory, so the file cannot be written (choose "
                 f"a different -o, or move/rename {target} first)")
+    # Writability: a read-only output directory used to fail at
+    # write time with a raw "[WinError 5] 拒绝访问" / "[Errno 13]".
+    # Check the nearest existing ancestor of each directory target
+    # (and existing file targets) up front. Mode bits are checked
+    # as well as os.access so the answer is the same for root,
+    # whose access check bypasses permission bits.
+    def _writable(p: Path) -> bool:
+        try:
+            mode = p.stat().st_mode
+        except OSError:
+            return True
+        if p.is_dir():
+            if not mode & (stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH):
+                return False
+        elif not mode & stat.S_IWRITE:
+            return False
+        return os.access(p, os.W_OK)
+
+    for target in dir_targets:
+        for cand in (target, *target.parents):
+            if cand.exists():
+                if cand.is_dir() and not _writable(cand):
+                    return (
+                        f"输出目录不可写（只读）：{cand}，无法写入 "
+                        f"{out}（换一个 -o 输出位置，或先解除该目录"
+                        f"的只读/权限限制）" if zh else
+                        f"output directory is read-only / not "
+                        f"writable: {cand}, so {out} cannot be "
+                        f"written (choose a different -o, or fix "
+                        f"the directory permissions first)")
+                break
+    for target in file_targets:
+        if target.is_file() and not _writable(target):
+            return (
+                f"输出文件不可写（只读）：{target}（换一个 -o 输出"
+                f"位置，或先解除该文件的只读属性）" if zh else
+                f"output file is read-only / not writable: "
+                f"{target} (choose a different -o, or clear its "
+                f"read-only attribute first)")
     return None
+
+
+def _cleanup_failed_output(out: Path, existed_before: bool) -> None:
+    """Remove an output tree this run created when the run failed.
+
+    A failed first run used to leave an empty sop-out/ (or one
+    holding only staging frames) behind, which looks like a result
+    and confuses the next run. Only a tree that did not exist
+    before the run is removed -- anything pre-existing, including
+    a previous good SOP, is never touched here (pipeline rollback
+    owns that case).
+    """
+    if existed_before:
+        return
+    try:
+        if out.is_dir():
+            shutil.rmtree(out, ignore_errors=True)
+        elif out.exists():
+            out.unlink()
+    except OSError:
+        pass
+
+
+def _has_subtitle_stream(video: Path) -> bool:
+    """True when ffprobe sees an embedded subtitle stream."""
+    if shutil.which("ffprobe") is None:
+        return False
+    try:
+        proc = subprocess.run(
+            ["ffprobe", "-v", "error", "-select_streams", "s",
+             "-show_entries", "stream=index", "-of", "csv=p=0",
+             str(video)],
+            capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return proc.returncode == 0 and bool(proc.stdout.strip())
+
+
+def _drop_audio_warning(warnings, video: Path, transcript_source=None):
+    """Drop the no-audio warning when subtitles already cover it.
+
+    Preflight warns "no audio track" from stream metadata alone;
+    a recording with embedded subtitles (or a fused transcript)
+    already gives the model the wording help the warning asks
+    for, so repeating it is noise.
+    """
+    if not warnings:
+        return warnings
+    if not transcript_source and not _has_subtitle_stream(video):
+        return warnings
+    return [w for w in warnings
+            if "无音轨" not in str(w) and "no audio" not in str(w)]
 
 
 def _serve(argv: list[str]) -> int:
@@ -191,6 +286,10 @@ def _demo(argv: list[str]) -> int:
     def progress(msg: str) -> None:
         if not args.quiet:
             print(f"[rec2sop demo] {msg}", file=sys.stderr, flush=True)
+    existed_before = args.out.exists()
+    if existed_before and not args.quiet:
+        print(f"warning: {args.out} already exists and will be "
+              f"overwritten （将覆盖已有输出）", file=sys.stderr)
     try:
         result = run(demo, args.out,
                      client=MockVisionClient(lang=args.lang),
@@ -198,6 +297,7 @@ def _demo(argv: list[str]) -> int:
                      use_ocr=args.ocr,
                      title="rec2sop offline demo (simulated recording)")
     except (RuntimeError, ValueError, OSError) as e:
+        _cleanup_failed_output(args.out, existed_before)
         print(f"error: offline demo failed; no model call was made: "
               f"{scrub_error_text(e)}", file=sys.stderr)
         return 1
@@ -410,12 +510,19 @@ def _export(argv: list[str]) -> int:
     if args.out is not None:
         suffix = args.out.suffix.lower().lstrip(".")
         suffix = "html" if suffix == "htm" else suffix
-        if suffix not in ("md", "zip", "html", "pdf"):
-            ap.error("-o must end in .md/.zip/.html/.pdf")
-        if fmt is not None and fmt != suffix:
+        if not suffix:
+            # "-o exported --format html" used to error out even
+            # though the format is unambiguous; append it.
+            fmt = fmt or "html"
+            args.out = args.out.with_suffix(f".{fmt}")
+        elif suffix not in ("md", "zip", "html", "pdf"):
+            ap.error("-o must end in .md/.zip/.html/.pdf "
+                     "(or omit the extension and pass --format)")
+        elif fmt is not None and fmt != suffix:
             ap.error(f"--format {fmt} conflicts with -o suffix "
                      f".{suffix}")
-        fmt = suffix
+        else:
+            fmt = suffix
     fmt = fmt or "html"
     if args.template and fmt in ("html", "pdf"):
         ap.error("--template applies to md/zip export only")
@@ -506,6 +613,21 @@ def main(argv: list[str] | None = None) -> int:
         except (AttributeError, ValueError, OSError):
             pass
     argv = list(sys.argv[1:] if argv is None else argv)
+    _SUBCOMMANDS = ("demo", "serve", "desktop", "doctor", "check",
+                    "eval", "export")
+    if argv and argv[0] not in _SUBCOMMANDS \
+            and not argv[0].startswith("-") \
+            and "/" not in argv[0] and "\\" not in argv[0] \
+            and "." not in argv[0] and not Path(argv[0]).exists():
+        # A bare word that is neither a subcommand nor an existing
+        # file is almost certainly a mistyped subcommand; it used
+        # to fall through to "path does not exist", which sends
+        # users hunting for a file they never meant to name.
+        print(f"error: unknown command '{argv[0]}' （未知命令）; "
+              f"available subcommands: {', '.join(_SUBCOMMANDS)} "
+              f"(or pass a recording file path, e.g. "
+              f"rec2sop recording.mp4)", file=sys.stderr)
+        return 2
     if argv and argv[0] == "demo":
         return _demo(argv[1:])
     if argv and argv[0] == "serve":
@@ -665,14 +787,41 @@ def main(argv: list[str] | None = None) -> int:
 
     from .batch import collect_inputs
     videos = collect_inputs(args.video, recursive=args.recursive)
+    # Same recording passed twice used to silently run as one.
+    # collect_inputs already dedupes; detect explicit repeats here
+    # so the user hears about it, and dedupe again below for the
+    # named-explicitly-plus-found-via-directory case.
+    named = [p.resolve() for p in args.video if p.is_file()]
+    if len(named) != len(set(named)) and not args.quiet:
+        print("warning: duplicate input skipped "
+              "（重复输入，已去重）", file=sys.stderr)
+    seen: set[Path] = set()
+    unique_videos: list[Path] = []
+    for v in videos:
+        key = v.resolve()
+        if key in seen:
+            if not args.quiet:
+                print(f"warning: duplicate input skipped "
+                      f"（重复输入，已去重）: {v}", file=sys.stderr)
+            continue
+        seen.add(key)
+        unique_videos.append(v)
+    videos = unique_videos
     fatal, skipped = _input_problems(args.video, args.recursive,
                                      args.lang)
     if fatal:
-        ap.error("；".join(fatal) if zh else "; ".join(fatal))
+        # Plain one-line error, not ap.error's full usage dump:
+        # the problem is the input, not the flag syntax.
+        print("error: " + ("；".join(fatal) if zh
+                           else "; ".join(fatal)), file=sys.stderr)
+        return 2
     if not videos:
         detail = ("；".join(skipped) if zh else "; ".join(skipped))
-        ap.error(detail or ("没有找到可处理的录屏" if zh else
-                            "no video found at the given path(s)"))
+        print("error: " + (detail or ("没有找到可处理的录屏" if zh
+                                      else "no video found at the "
+                                           "given path(s)")),
+              file=sys.stderr)
+        return 2
     for msg in skipped:
         # A typo'd path next to valid ones used to be silently
         # dropped (exit 0, SOP written) -- the user never learned
@@ -685,8 +834,20 @@ def main(argv: list[str] | None = None) -> int:
     problem = _output_problem(args.out, args.lang, batch=batch)
     if problem:
         # Before extraction and any (paid) model call: a bad -o used
-        # to fail only at write time, after both.
-        ap.error(problem)
+        # to fail only at write time, after both. Plain error, no
+        # usage dump -- the flags were fine, the path was not.
+        print(f"error: {problem}", file=sys.stderr)
+        return 2
+    # Overwrite notice for directory/batch outputs (the .md-file
+    # case warns below): re-running into an existing SOP used to
+    # silently replace it.
+    if not args.quiet and args.out.suffix.lower() != ".md":
+        existing = [args.out / name for name in
+                    ("index.md", "sop.md", "steps.json")]
+        if any(p.is_file() for p in existing):
+            print(f"warning: {args.out} already contains a SOP and "
+                  f"will be overwritten （将覆盖已有输出）",
+                  file=sys.stderr)
     # Never destroy an input: -o pointing at the recording itself
     # (e.g. a recording saved as vid.md) used to overwrite it with
     # the SOP after extraction. Same for subtitles/template files.
@@ -709,6 +870,10 @@ def main(argv: list[str] | None = None) -> int:
             if "rec2sop:step" not in head:
                 print("warning: the output file exists and does not look "
                       "like a generated SOP; it will be overwritten",
+                      file=sys.stderr)
+            else:
+                print("warning: the output file exists and will be "
+                      "overwritten （将覆盖已有输出）",
                       file=sys.stderr)
     if args.subtitles and batch:
         ap.error("--subtitles applies to a single video; in batch mode "
@@ -752,11 +917,18 @@ def main(argv: list[str] | None = None) -> int:
                       pre_redact_boxes=pre_redact_boxes,
                       redact_text=not args.no_text_redact,
                       refine_evidence=args.refine_evidence)
+    existed_before = args.out.exists()
     try:
         if batch:
             from .batch import display_labels, run_batch
             summary = run_batch(videos, args.out, make_client,
                                 jobs=args.jobs, **run_kwargs)
+            for r in summary["results"]:
+                if r.get("warnings"):
+                    r["warnings"] = _drop_audio_warning(
+                        r["warnings"], Path(r["video"]))
+            if summary["failed"] and not summary["succeeded"]:
+                _cleanup_failed_output(args.out, existed_before)
             labels = display_labels(
                 [Path(r["video"]) for r in summary["results"]])
             for label, r in zip(labels, summary["results"]):
@@ -788,7 +960,20 @@ def main(argv: list[str] | None = None) -> int:
                     else 0)
         result = run(videos[0], args.out, client=make_client(),
                      subtitles=args.subtitles, **run_kwargs)
+        result["warnings"] = _drop_audio_warning(
+            result.get("warnings", []), videos[0],
+            result.get("transcript_source"))
     except (RuntimeError, ValueError, OSError) as e:
+        _cleanup_failed_output(args.out, existed_before)
+        if isinstance(e, PermissionError):
+            print(f"error: 输出位置不可写（只读/权限不足）："
+                  f"{args.out}（换一个 -o 输出位置，或检查该目录"
+                  f"权限）" if zh else
+                  f"error: output location is not writable "
+                  f"(read-only / permission denied): {args.out} "
+                  f"(choose a different -o, or check permissions)",
+                  file=sys.stderr)
+            return 1
         print(f"error: {scrub_error_text(e)}", file=sys.stderr)
         return 1
     if not args.quiet:

@@ -221,9 +221,9 @@ class TestCliGuards(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             vid = Path(td) / "vid.md"
             vid.write_bytes(b"not really a video")
-            with self.assertRaises(SystemExit) as cm:
-                main([str(vid), "-o", str(vid), "--mock", "--quiet"])
-            self.assertEqual(cm.exception.code, 2)
+            # Plain one-line error (return 2), no usage dump.
+            self.assertEqual(
+                main([str(vid), "-o", str(vid), "--mock", "--quiet"]), 2)
             self.assertEqual(vid.read_bytes(), b"not really a video")
 
     def test_export_must_not_overwrite_template(self):

@@ -145,12 +145,13 @@ class DoctorChecks(unittest.TestCase):
         self.assertEqual(by_name(checks)["credentials"].status, "fail")
 
     def test_custom_without_env_warns(self):
+        # A2: custom without REC2SOP_BASE_URL is now a hard error
+        # (no silent DashScope fallback), so doctor reports fail.
         with clean_env(REC2SOP_API_KEY="fake"), tools_ok():
             checks = doctor.run_checks(provider="custom")
         provider = by_name(checks)["provider"]
-        self.assertEqual(provider.status, "warn")
-        self.assertIn("REC2SOP_BASE_URL", provider.detail)
-        self.assertIn("REC2SOP_MODEL", provider.detail)
+        self.assertEqual(provider.status, "fail")
+        self.assertIn("custom", provider.detail)
 
     def test_old_python_fails(self):
         self.assertEqual(doctor._check_python((3, 9, 18)).status,

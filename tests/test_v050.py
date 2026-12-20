@@ -58,12 +58,18 @@ class TestProviders(unittest.TestCase):
                              ("gpt-4o-mini", "explicit"))
 
     def test_rec2sop_env_beats_preset(self):
+        # A1 (2026-12-21): an explicit provider now beats REC2SOP_*
+        # env (following the README order must not leak frames to a
+        # previously configured endpoint); env applies only when no
+        # provider is chosen explicitly.
         env = {**CLEAN_ENV, "REC2SOP_MODEL": "my-model",
                "REC2SOP_API_KEY": "k"}
         with mock.patch.dict(os.environ, env, clear=True):
             c = VisionClient(provider="gemini")
-            self.assertEqual(c.model, "my-model")
+            self.assertEqual(c.model, "gemini-2.5-flash")
             self.assertIn("generativelanguage", c.base_url)
+            c2 = VisionClient()
+            self.assertEqual(c2.model, "my-model")
 
     def test_ollama_needs_no_key(self):
         with mock.patch.dict(os.environ, CLEAN_ENV, clear=True):
