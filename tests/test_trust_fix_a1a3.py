@@ -8,7 +8,7 @@ from rec2sop.quality import evaluate_quality
 from rec2sop.vision import VisionClient
 
 BAILIAN_ENV = {
-    "REC2SOP_API_KEY": "bailian-key-123456",
+    "REC2SOP_API_KEY": "fake",
     "REC2SOP_BASE_URL": "https://dashscope.aliyuncs.com/compatible-mode/v1",
     "REC2SOP_MODEL": "qwen3-vl-plus",
 }
@@ -48,7 +48,7 @@ class TestExplicitProviderWins(unittest.TestCase):
                              clear=True):
             c = VisionClient()
         self.assertEqual(c.base_url, BAILIAN_ENV["REC2SOP_BASE_URL"])
-        self.assertEqual(c.api_key, "bailian-key-123456")
+        self.assertEqual(c.api_key, "fake")
 
 
 class TestCustomNoSilentFallback(unittest.TestCase):
