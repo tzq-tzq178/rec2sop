@@ -150,15 +150,14 @@ def classify_step(step: dict, frame_count: int | None = None,
                                       frame_timestamps)
     if not bound:
         return {"status": "unsupported",
-                "reasons": ["not bound to a keyframe timestamp"]}
+                "reasons": ["未绑定到关键帧时间戳，无法核对"]}
     text = f"{step.get('title', '')} {step.get('detail', '')}"
     entities = extract_entities(text)
     flat = [(slot, v) for slot, values in sorted(entities.items())
             for v in sorted(values)]
     if not flat:
         return {"status": "pending",
-                "reasons": ["bound to keyframe; no checkable entity "
-                            "named, so nothing to verify locally"]}
+                "reasons": ["已绑定关键帧；步骤未点名可核对的内容（金额/编号/名称等），本地无从验证"]}
     # OCR texts are indexed by sampled keyframe; after evidence
     # refinement frame_index points at the re-extracted frame, so
     # look OCR up by the sampled index the evidence block keeps.
@@ -177,9 +176,7 @@ def classify_step(step: dict, frame_count: int | None = None,
         current_text = str(ocr_texts[ocr_fi - 1] or "")
     if not evidence_text.strip():
         return {"status": "pending",
-                "reasons": ["bound to keyframe; no OCR/subtitle "
-                            "evidence text to check entities "
-                            "against (enable --ocr or subtitles)"]}
+                "reasons": ["已绑定关键帧；但没有 OCR/字幕证据文本可核对（可开启 --ocr 或提供字幕）"]}
     ev_entities = extract_entities(evidence_text)
     current_entities = extract_entities(current_text) \
         if current_text.strip() else {}
@@ -190,8 +187,8 @@ def classify_step(step: dict, frame_count: int | None = None,
             if here and value not in here and not _entity_found(
                     slot, value, current_text, current_entities):
                 conflicts.append(
-                    f"{slot}: step says {value}, evidence frame "
-                    f"says {'/'.join(sorted(here))}")
+                    f"{slot}：步骤写的是 {value}，证据帧上是 "
+                    f"{'/'.join(sorted(here))}")
                 continue
         if _entity_found(slot, value, evidence_text, ev_entities):
             continue
@@ -200,18 +197,16 @@ def classify_step(step: dict, frame_count: int | None = None,
             others = sorted(ev_entities.get(slot, set()) - {value})
             if others:
                 conflicts.append(
-                    f"{slot}: step says {value}, evidence text "
-                    f"says {'/'.join(others)}")
+                    f"{slot}：步骤写的是 {value}，证据文本里是 "
+                    f"{'/'.join(others)}")
     if conflicts:
         return {"status": "conflict", "reasons": conflicts}
     if missing:
         return {"status": "pending",
-                "reasons": ["entities not found in evidence text: "
+                "reasons": ["证据文本中未找到这些内容： "
                             + ", ".join(missing)]}
     return {"status": "verified",
-            "reasons": [f"{len(flat)} entit"
-                        f"{'y' if len(flat) == 1 else 'ies'} found "
-                        "in OCR/subtitle evidence text"]}
+            "reasons": [f"已在 OCR/字幕证据文本中找到 {len(flat)} 项内容"]}
 
 
 def annotate_steps(steps: list[dict], frame_count: int | None = None,

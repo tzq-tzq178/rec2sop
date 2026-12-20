@@ -94,7 +94,7 @@ def evaluate_quality(steps: list[dict], frame_count: int | None = None,
         except (TypeError, ValueError, OverflowError):
             frame_timestamps = None
     if n == 0:
-        add("error", "no_steps", "no steps at all")
+        add("error", "no_steps", "没有任何步骤")
         return _report(0, issues, {"steps": 0, "frames": frame_count},
                        steps)
 
@@ -109,31 +109,30 @@ def evaluate_quality(steps: list[dict], frame_count: int | None = None,
         fi = _safe_frame_index(s)
         referenced.append(fi)
         if not title:
-            add("error", "empty_title", "step has no title", i)
+            add("error", "empty_title", "步骤没有标题", i)
         elif len(title) > MAX_TITLE:
             long_title += 1
             add("warning", "long_title",
-                f"title is {len(title)} chars (>{MAX_TITLE}); "
-                "probably two actions merged", i)
+                f"标题 {len(title)} 字（>{MAX_TITLE}），"
+                "可能合并了两个动作", i)
         if len(detail) < MIN_DETAIL:
             empty_detail += 1
             add("warning", "thin_detail",
-                "detail missing or too short to name button/content", i)
+                "说明缺失或太短，没点名按钮/输入内容", i)
         if any(v in title + detail for v in VAGUE):
             vague += 1
             add("warning", "vague_wording",
-                "vague wording (某个/相关按钮/etc.) — check the screenshot", i)
+                "措辞含糊（某个/相关按钮/等等）——对照截图改具体", i)
         text = title + detail
         if (any(a in text for a in RESULT_ACTIONS)
                 and not any(m in text for m in RESULT_MARKERS)):
             missing_result += 1
             add("warning", "missing_result",
-                "submit/confirm/query/save/delete step does not "
-                "state the visible outcome (success message / "
-                "status / number) — check the result frame", i)
+                "提交/确认/查询/保存/删除类步骤没写可见结果"
+                "（成功提示/状态/数字）——看结果帧补上", i)
         if not (1 <= fi <= frame_count):
             add("error", "frame_out_of_range",
-                f"frame_index {fi} outside 1..{frame_count}", i)
+                f"frame_index {fi} 超出 1..{frame_count} 范围", i)
         click = s.get("click")
         if isinstance(click, dict) and all(
                 isinstance(click.get(k), (int, float))
@@ -143,7 +142,7 @@ def evaluate_quality(steps: list[dict], frame_count: int | None = None,
             clicks += 1
         elif click is not None:
             add("warning", "bad_click",
-                "click marker present but coordinates invalid", i)
+                "有点击标记但坐标无效", i)
         elif any(a in title + detail for a in ACTION_WORDS):
             action_no_click += 1
         # Evidence linkage: a step should trace to a real keyframe
@@ -187,22 +186,21 @@ def evaluate_quality(steps: list[dict], frame_count: int | None = None,
             evidence_bound += 1
         else:
             add("warning", "missing_evidence",
-                "step is not bound to a keyframe timestamp "
-                "(evidence linkage missing or inconsistent)", i)
+                "步骤未绑定关键帧时间戳（证据链缺失或不一致）", i)
 
     # Ordering: frame_index should be non-decreasing.
     inversions = sum(1 for a, b in zip(referenced, referenced[1:])
                      if b < a)
     if inversions:
         add("warning", "out_of_order",
-            f"{inversions} step(s) go backwards in frame order")
+            f"{inversions} 步的关键帧顺序倒退")
 
     # Duplicates by normalized title.
     titles = Counter(_norm(s.get("title", "")) for s in steps)
     dupes = sum(c - 1 for c in titles.values() if c > 1)
     if dupes:
         add("warning", "duplicate_titles",
-            f"{dupes} duplicate step title(s)")
+            f"{dupes} 个重复的步骤标题")
 
     # Duplicates by normalized detail: identical body text under
     # distinct titles is placeholder/fabricated content (the mock
@@ -213,8 +211,8 @@ def evaluate_quality(steps: list[dict], frame_count: int | None = None,
     detail_dupes = sum(c - 1 for c in details.values() if c > 1)
     if detail_dupes:
         add("warning", "duplicate_details",
-            f"{detail_dupes} step(s) repeat another step's detail "
-            "verbatim — placeholder or copy-paste content")
+            f"{detail_dupes} 步的说明与另一步逐字重复"
+            "——占位或复制粘贴内容")
 
     # Frame coverage: keyframes no step points at may hide a missed
     # action — but many frames legitimately merge into one step, so
@@ -234,18 +232,17 @@ def evaluate_quality(steps: list[dict], frame_count: int | None = None,
     coverage = len(covered) / cov_total if cov_total else 0.0
     if cov_total and coverage < 0.35:
         add("warning", "low_frame_coverage",
-            f"only {len(covered)}/{cov_total} keyframes referenced; "
-            "actions may have been missed")
+            f"只引用了 {len(covered)}/{cov_total} 张关键帧，"
+            "可能漏了动作")
     elif cov_total and coverage < 0.6:
         add("info", "frame_coverage",
-            f"{len(covered)}/{cov_total} keyframes referenced "
-            "(merged scrolling/typing is normal)")
+            f"引用了 {len(covered)}/{cov_total} 张关键帧"
+            "（滚动/输入合并属正常）")
 
     # Last frame: the classic missed final confirm/share action.
     if cov_total and cov_total not in covered:
         add("info", "last_frame_unreferenced",
-            "no step references the final frame; check for a missed "
-            "confirm/share action at the end")
+            "没有步骤引用最后一帧；检查是否漏了结尾的确认/分享动作")
 
     # Timestamp gaps between consecutive steps.
     max_gap = 0.0
@@ -257,8 +254,8 @@ def evaluate_quality(steps: list[dict], frame_count: int | None = None,
         duration = frame_timestamps[-1] if frame_timestamps else 0
         if duration >= 60 and max_gap > duration * 0.4:
             add("warning", "large_time_gap",
-                f"largest gap between steps is {max_gap:.0f}s of a "
-                f"{duration:.0f}s recording; a chunk may be missing")
+                f"步骤间最大间隔 {max_gap:.0f} 秒（录屏共 "
+                f"{duration:.0f} 秒），可能漏了一段")
 
     # Sensitive-looking text left in step wording （敏感漏遮）: reuse
     # the preflight scanner; findings carry masked samples only.
@@ -267,8 +264,8 @@ def evaluate_quality(steps: list[dict], frame_count: int | None = None,
         [f"{s.get('title', '')} {s.get('detail', '')}" for s in steps])
     for f in sensitive:
         add("warning", "sensitive_text",
-            f"sensitive-looking {f['kind']} x{f['count']} in step "
-            f"text (e.g. {f['sample']}) — redact before sharing")
+            f"步骤文本中有疑似敏感的 {f['kind']} ×{f['count']}"
+            f"（如 {f['sample']}）——分享前先打码")
 
     click_ratio = clicks / n
     if action_no_click:
@@ -444,6 +441,5 @@ def _report(score: int, issues: list[dict], metrics: dict,
         "issues": issues,
         "step_status": metrics.get("step_status"),
         "error_categories": error_categories(issues),
-        "disclaimer": "structural self-check only; it cannot verify "
-                      "that steps match the recording",
+        "disclaimer": "仅为结构自检，无法验证步骤与录屏是否相符",
     }

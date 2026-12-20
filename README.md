@@ -58,6 +58,11 @@ git clone https://github.com/tzq-tzq178/rec2sop rec2sop && cd rec2sop
 pip install -e .
 ```
 
+> Windows 提示：装完若提示 `rec2sop: command not found` /
+> 「不是内部或外部命令」，是 Python 的 `Scripts` 目录不在 PATH 里。
+> 直接用 `python -m rec2sop ...` 代替 `rec2sop ...`（效果相同），
+> 或把 `Scripts` 目录加入 PATH 后重开终端。
+
 ### 10 秒先试（不用 API key）
 
 ```bash

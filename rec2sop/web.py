@@ -126,6 +126,36 @@ _CANNOT_READ_RETRY_DELAYS = (0.5, 1.0, 2.0, 4.0)
 _CANNOT_READ_RE = re.compile(r"cannot read .* as a video")
 
 
+
+def _humanize_error(msg: str) -> str:
+    """Scrubbed, Chinese, actionable web error text.
+
+    Newbie retest 2026-12-21: a bad upload surfaced as
+    "cannot read bad.mp4 as a video: <path> Invalid data..." --
+    the <path> is scrub_error_text's absolute-path placeholder
+    leaking into the ffmpeg detail, and the whole sentence was
+    English with no next step. Strip placeholder tokens and
+    translate the two errors a first-time user actually hits.
+    CLI errors are untouched (they already name the real path).
+    """
+    text = scrub_error_text(msg)
+    text = re.sub(r"<path>[:：]?\s*", "", text)
+    text = re.sub(r"\s{2,}", " ", text).strip()
+    m = re.match(r"cannot read (\S+) as a video(?:: (.*))?$", text)
+    if m:
+        name, detail = m.group(1), m.group(2)
+        out = f"无法读取 {name}：它不是有效视频文件"
+        if detail and "no video stream" in detail:
+            out += "（没有视频流，疑似纯音频）"
+        out += ("。请确认文件能在播放器里正常打开、不是改了扩展名的"
+                "文本/音频，换一个 mp4/mov/webm/mkv/avi/m4v 录屏再试")
+        return out
+    if text.startswith("unsupported file type"):
+        return ("不支持的文件类型：请上传 mp4/mov/webm/mkv/avi/m4v "
+                "格式的录屏")
+    return text
+
+
 def _retry_cannot_read(fn, source: str, internal: str):
     """Run ``fn``; retry transient cannot-read, rename in errors.
 
@@ -1124,7 +1154,7 @@ class Handler(BaseHTTPRequestHandler):
     def _error(self, code: int, msg: str):
         # Scrubbed centrally: no absolute paths, media filenames or
         # recording content in any error response.
-        self._json(code, {"error": scrub_error_text(msg)})
+        self._json(code, {"error": _humanize_error(msg)})
 
     def _content_length(self) -> int | None:
         raw = self.headers.get("Content-Length")
@@ -1923,7 +1953,7 @@ border-radius:99px;padding:2px 10px;margin:2px 4px 2px 0;font-size:13px}
 
 <div id="drop">
   <b>把录屏拖到这里，或点击选择</b>
-  <p>mp4 / mov / webm / mkv，最大 300 MB。视频在本机抽帧；真实模型模式下，关键帧（及字幕/OCR 文本）会发送到你配置的模型服务，视频本身不上传。下方「发送前打码」会在抽帧后、OCR/模型调用前涂黑固定区域，导出继承；生成后在截图上拖框的导出打码只在导出时生效，不能阻止关键帧发给模型。字幕/OCR 文本中的密钥、邮箱、手机号等敏感形状会在发送前自动替换为占位符。区域外的画面敏感内容仍会发送——含密钥/客户资料且无法涂净的录屏请用 Mock 或本地模型。</p>
+  <p>mp4 / mov / webm / mkv / avi / m4v，最大 300 MB。视频在本机抽帧；真实模型模式下，关键帧（及字幕/OCR 文本）会发送到你配置的模型服务，视频本身不上传。下方「发送前打码」会在抽帧后、OCR/模型调用前涂黑固定区域，导出继承；生成后在截图上拖框的导出打码只在导出时生效，不能阻止关键帧发给模型。字幕/OCR 文本中的密钥、邮箱、手机号等敏感形状会在发送前自动替换为占位符。区域外的画面敏感内容仍会发送——含密钥/客户资料且无法涂净的录屏请用 Mock 或本地模型。</p>
   <input type="file" id="file" accept="video/*,.mkv" hidden>
 </div>
 
