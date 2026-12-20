@@ -453,13 +453,13 @@ class TestSignalCleanup(unittest.TestCase):
 class TestVersionAlignment(unittest.TestCase):
     def test_version_single_source(self):
         from rec2sop import __version__
-        self.assertEqual(__version__, "0.8.1")
+        self.assertEqual(__version__, "0.8.2")
         pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-        self.assertIn('version = "0.8.1"', pyproject)
+        self.assertIn('version = "0.8.2"', pyproject)
         self.assertIn("Pillow>=10,<14", pyproject)
         manifest = json.loads(
             (ROOT / "extension" / "manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["version"], "0.8.1")
+        self.assertEqual(manifest["version"], "0.8.2")
 
 
 if __name__ == "__main__":

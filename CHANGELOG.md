@@ -4,6 +4,29 @@ All notable changes to rec2sop. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.8.2] - 2026-12-21
+
+信任轮 + 中文优先 README + 新人上手三处修复 + prompt 步选择。没有新功能，只做「让第一次用的人信得过、看得懂」。
+
+### 信任轮
+- 真实示例上首页：CC0 教学录屏（上传图片到 Wikimedia Commons，119 秒）经 qwen3-vl-plus 约 35 秒生成 14 步中文 SOP，原始输出未润色，`examples/real-wikimedia-upload/`；盲测真实口径召回 45%/精确 47%/每段改 5-6 处，脚本语料 100% 只是上限。
+- 显式 `--provider` 不被其他 provider 环境变量顶掉；`--provider custom` 缺 base URL 直接报错，不再静默回退百炼。
+- Mock 占位稿不评分（score 0、无等级）；重复步骤说明扣分。
+- Web 预览失败隔离：瞬态读视频失败自动重试，失败只影响本次预览。
+- CLI 诊断人话化：未知子命令列可用命令；纯音频/全黑/只读目录/重复视频/覆盖已有 SOP/export 漏扩展名均有中文说明和下一步。
+- 网络与服务：连接重置重试、120 秒超时、跨主机重定向剥凭据头、非本机监听强制长 token、GET 认证失败限流。
+
+### 中文优先 README
+- `README.md` 改中文默认，英文移到 `README.en.md`，旧 `README.zh-CN.md` 保留跳转页。
+
+### 新人上手三处修复
+- Web 坏文件报错去掉 `<path>` 泄漏，中文原因+下一步；格式列表统一。
+- 步骤状态与质量自检文案全部中文化。
+- README 增加 Windows PATH 提示（`python -m rec2sop`）。
+
+### Prompt 步选择
+- 生成 prompt 五语新增 3f 时间轴覆盖自检、3g 瞬态弹窗豁免合并、3h 步数预算。盲测复跑未涨出噪声，不宣称质量提升。
+
 ## [Unreleased]
 
 ### Added
