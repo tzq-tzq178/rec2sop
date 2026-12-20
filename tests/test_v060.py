@@ -51,7 +51,7 @@ class QualityTest(unittest.TestCase):
     def test_empty_and_disclaimer(self):
         r = evaluate_quality([], frame_count=5)
         self.assertEqual(r["score"], 0)
-        self.assertIn("cannot verify", r["disclaimer"])
+        self.assertIn("结构自检", r["disclaimer"])
 
     def test_check_cli_gate(self):
         with tempfile.TemporaryDirectory() as td:
